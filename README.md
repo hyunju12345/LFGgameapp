@@ -109,3 +109,5 @@ npm run export
 ## Discord prototype
 
 게스트 프로필의 Connected 표시는 프로토타입이며 실제 OAuth 인증이 아닙니다. Continue with Discord 버튼은 연결 상태의 프로필 미리보기를 엽니다. 실제 Discord 계정 인증은 개발자 앱 등록 후 별도 구현·설정이 필요합니다. 파티/개인 채널 링크 이동은 실제 HTTPS Discord 링크를 사용하며 서버 가입 권한은 Discord에서 처리합니다.
+
+Discord icon: Font Awesome Free 6.7.2, Fonticons, Inc., CC BY 4.0. Source: https://github.com/FortAwesome/Font-Awesome/blob/6.x/svgs/brands/discord.svg — icon color adapted to white.

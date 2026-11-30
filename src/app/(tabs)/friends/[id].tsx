@@ -1,4 +1,3 @@
-import { DiscordAccountPreview } from "../../../discord-account-preview";
 import React, { useState } from "react";
 import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -41,8 +40,7 @@ export default function FriendProfile() {
                 router.push(shared && party ? { pathname: "/connect-discord", params: { id: party.id } } : "/games");
               }}><Text style={design.pillText}>Discord</Text></Pressable>
             </View>
-            <DiscordAccountPreview name={player.name} />
-            <DiscordProfileLink link={player.discord_url} />
+            <DiscordProfileLink name={player.name} link={player.discord_url} />
             <ErrorText message={info} />
             {party && (
               <View style={styles.section}>

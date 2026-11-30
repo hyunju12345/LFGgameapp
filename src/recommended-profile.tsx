@@ -1,4 +1,3 @@
-import { DiscordAccountPreview } from "./discord-account-preview";
 import React, { useCallback, useRef, useState } from "react";
 import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -73,8 +72,7 @@ export function RecommendedProfile({ player, onBack }: { player: Player; onBack?
           <Pressable accessibilityRole="button" disabled={busy || (player.friendStatus === "pending" && !player.incoming)} onPress={() => void add()} style={[s.action, { backgroundColor: colors.brand }]}><Text style={s.actionText}>{busy ? "…" : player.friendStatus === "pending" ? player.incoming ? "Accept" : "Requested" : "Add friend"}</Text></Pressable>
         </View>}
       </View>
-      <DiscordAccountPreview name={player.name} />
-      <DiscordProfileLink link={player.discord_url} />
+      <DiscordProfileLink name={player.name} link={player.discord_url} />
       {!!error && <ErrorText message={error} />}
       <View style={{ gap: 24 }}>
         <View style={{ gap: 16 }}><Text style={s.title}>Play preferences</Text>
