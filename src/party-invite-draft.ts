@@ -17,6 +17,11 @@ export function addDraftInvitee(id: string, player: Player, limit: number) {
   listeners.forEach(listener => listener());
 }
 
+export function removeDraftInvitee(id: string, playerId: string) {
+  drafts.set(id, (drafts.get(id) || empty).filter(player => player.id !== playerId));
+  listeners.forEach(listener => listener());
+}
+
 export function clearInviteDraft(id: string) {
   drafts.delete(id);
   listeners.forEach(listener => listener());

@@ -27,6 +27,7 @@ export type Party = {
   is_open: boolean;
   invited?: boolean;
   pendingInvites?: number;
+  pendingPlayers?: Player[];
   discord_url?: string;
   status?: string;
   active?: boolean;

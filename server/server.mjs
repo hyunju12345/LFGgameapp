@@ -83,6 +83,7 @@ const member = (party, user) =>
   one("SELECT 1 FROM members WHERE party_id=? AND user_id=?", party, user);
 const partyView = (p) => ({
   ...p,
+  pendingPlayers: all("SELECT u.* FROM users u JOIN party_invites i ON i.user_id=u.id WHERE i.party_id=?", p.id).map(profile),
   pendingInvites: one("SELECT count(*) AS n FROM party_invites WHERE party_id=?", p.id).n,
   tags: JSON.parse(p.tags),
   is_open: !!p.is_open,
@@ -388,9 +389,12 @@ async function dispatch(req, b, url) {
       if (!Array.isArray(b.tags) || b.tags.length > 5 || b.tags.some(tag => typeof tag !== "string" || tag.length > 30)) fail(400, "Choose up to 5 playstyles.");
       const invitees = b.invitees ?? [];
       if (!Array.isArray(invitees) || new Set(invitees).size !== invitees.length || invitees.some(id => typeof id !== "string" || id === u.id || !one("SELECT 1 FROM users WHERE id=?", id))) fail(400, "Choose valid players.");
-      const pending = new Set([...all("SELECT user_id FROM party_invites WHERE party_id=?", p.id).map(row => row.user_id), ...invitees].filter(id => !member(p.id, id)));
+      const cancelled = b.cancel_invitees ?? [];
+      if (!Array.isArray(cancelled) || cancelled.some(id => typeof id !== "string" || !one("SELECT 1 FROM party_invites WHERE party_id=? AND user_id=?", p.id, id))) fail(400, "Choose a pending invitation to cancel.");
+      const pending = new Set([...all("SELECT user_id FROM party_invites WHERE party_id=?", p.id).map(row => row.user_id).filter(id => !cancelled.includes(id)), ...invitees].filter(id => !member(p.id, id)));
       if (pending.size > b.capacity - size) fail(400, "Keep enough spots for invited players.");
       transaction(() => {
+        cancelled.forEach(id => run("DELETE FROM party_invites WHERE party_id=? AND user_id=?", p.id, id));
         run("UPDATE parties SET discord_url=? WHERE id=?", discordUrl, p.id);
         run("UPDATE parties SET name=?,game=?,mode=?,tags=?,capacity=?,is_open=? WHERE id=?", name, b.game, mode, JSON.stringify(b.tags), b.capacity, b.is_open ? 1 : 0, p.id);
         invitees.filter(id => !member(p.id, id)).forEach(id => run("INSERT OR IGNORE INTO party_invites VALUES(?,?)", p.id, id));
@@ -401,6 +405,7 @@ async function dispatch(req, b, url) {
       transaction(() => {
         if (member(p.id, u.id)) { run("INSERT OR REPLACE INTO current_parties VALUES(?,?)", u.id, p.id); return; }
         if (!p.is_open && !one("SELECT 1 FROM party_invites WHERE party_id=? AND user_id=?", p.id, u.id)) fail(403, "This party is private.");
+        if (!member(p.id, u.id) && !one("SELECT 1 FROM party_invites WHERE party_id=? AND user_id=?", p.id, u.id) && one("SELECT count(*) AS n FROM members WHERE party_id=?", p.id).n + one("SELECT count(*) AS n FROM party_invites WHERE party_id=?", p.id).n >= p.capacity) fail(409, "Remaining spots are reserved for invited players.");
         if (
           one("SELECT count(*) AS n FROM members WHERE party_id=?", p.id).n >=
           p.capacity

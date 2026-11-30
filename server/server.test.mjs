@@ -177,6 +177,21 @@ test("two real accounts: friendship, private data, party capacity, chat, persist
   assert.equal((await req("/bootstrap", at)).data.parties.find(p => p.id === invitation.data.id).pendingInvites, 0);
   assert.equal((await req("/parties", at, "POST", { name: "Too many", game: "lol", mode: "ARAM", tags: [], capacity: 2, is_open: false, invitees: [b.data.user.id, c.data.user.id] })).status, 400);
   assert.equal((await req("/parties", at, "POST", { name: "Invalid player", game: "lol", mode: "ARAM", tags: [], capacity: 2, is_open: false, invitees: ["missing-player"] })).status, 400);
+  const reservedPartyBody = { name: "Reserved spots", game: "lol", mode: "ARAM", tags: [], capacity: 2, is_open: true, invitees: [b.data.user.id] };
+  const reservedParty = await req("/parties", at, "POST", reservedPartyBody);
+  const reservedId = reservedParty.data.id;
+  assert.equal(reservedParty.data.pendingPlayers[0].id, b.data.user.id);
+  assert.equal((await req(`/parties/${reservedId}/join`, ct, "POST")).status, 409);
+  assert.equal((await req(`/parties/${reservedId}`, bt, "PATCH", { ...reservedPartyBody, invitees: [], cancel_invitees: [b.data.user.id] })).status, 403);
+  const cancelled = await req(`/parties/${reservedId}`, at, "PATCH", { ...reservedPartyBody, invitees: [], cancel_invitees: [b.data.user.id] });
+  assert.equal(cancelled.status, 200);
+  assert.equal(cancelled.data.pendingInvites, 0);
+  assert.equal(cancelled.data.pendingPlayers.length, 0);
+  assert.equal((await req("/bootstrap", bt)).data.parties.find(p => p.id === reservedId).invited, false);
+  assert.equal((await req(`/parties/${reservedId}/join`, ct, "POST")).status, 200);
+  assert.equal((await req(`/parties/${reservedId}/join`, bt, "POST")).status, 409);
+  assert.equal((await req(`/parties/${reservedId}/leave`, ct, "POST")).status, 200);
+  assert.equal((await req(`/parties/${reservedId}/join`, bt, "POST")).status, 200);
   const solo = await req("/parties", at, "POST", { name: "Solo draft", game: "lol", mode: "ARAM", tags: [], capacity: 1, is_open: false });
   assert.equal(solo.status, 200);
   assert.equal(solo.data.capacity, 1);
@@ -257,7 +272,7 @@ test("Steam catalogue discovery, pagination, saved library isolation, and creati
     assert.equal(party.status, 200);
     assert.equal(party.data.game, "steam:9990001");
     const state = (await req("/bootstrap", b)).data;
-    assert.equal(state.parties[0].game, "steam:9990001");
+    assert.equal(state.parties.find(item => item.id === party.data.id).game, "steam:9990001");
     assert.ok(state.gameCatalog.some(game => game.id === "steam:9990001" && game.name === "Test & Game"));
   } finally { globalThis.fetch = originalFetch; }
 });
