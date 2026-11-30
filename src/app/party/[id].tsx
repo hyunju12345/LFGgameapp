@@ -36,6 +36,7 @@ export default function PartyDetail() {
   if (p.owner === data.user.id) return <CreateParty key={p.id} existingParty={p} />;
   const joined = p.members.some((m) => m.id === data.user.id);
   async function join() {
+    if (!p || busy || p.members.some(member => member.id === data.user.id) || p.members.length >= p.capacity) return;
     if (demo) {
       setBusy(true); setError("");
       try { await savePreviewParty({ ...p!, active: true, status: "Ready to play", members: [...p!.members, data.user] }); }
@@ -129,6 +130,7 @@ export default function PartyDetail() {
         <Heading title="Party’s playstyle" />
         <Tags tags={p.tags} />
       </View>
+      {!joined && <Text style={styles.muted}>{p.members.length >= p.capacity ? "This party is full. Choose another party from the Party tab." : p.invited ? "You’re invited. Accept below to join the party." : "Join this party to play and chat with its members."}</Text>}
       <ErrorText message={error} />
       {joined ? (
         <Button
@@ -138,7 +140,7 @@ export default function PartyDetail() {
       ) : (
         <Button
           title={
-            p.members.length >= p.capacity ? "Party full" : "Join current game"
+            p.members.length >= p.capacity ? "Party full" : p.invited ? "Accept invitation" : "Join party"
           }
           disabled={p.members.length >= p.capacity}
           busy={busy}

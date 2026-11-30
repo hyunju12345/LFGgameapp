@@ -71,14 +71,14 @@ export const styles = StyleSheet.create({
     paddingVertical: 12,
     fontSize: 16,
     fontFamily: "Pretendard-Medium",
-    minHeight: 44,
+    minHeight: 48,
   },
   button: {
     backgroundColor: colors.brand,
     borderRadius: 18,
-    minHeight: 44,
+    minHeight: 48,
     paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingVertical: 12,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -129,6 +129,7 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={title}
+      accessibilityState={{ disabled: busy || disabled, busy }}
       disabled={busy || disabled}
       onPress={onPress}
       style={({ pressed }) => [
@@ -144,7 +145,7 @@ export function Button({
       {busy ? (
         <ActivityIndicator color="white" />
       ) : (
-        <Text style={styles.buttonText}>{title}</Text>
+        <Text style={[styles.buttonText, !secondary && { color: colors.bg }]}>{title}</Text>
       )}
     </Pressable>
   );

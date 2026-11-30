@@ -82,7 +82,8 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
     : [{ id: "me", name: "Me", image: undefined }];
 
   const members = [...baseMembers, ...invited.filter(player => !existingParty?.members.some(member => member.id === player.id)).map(player => ({ id: player.id, name: player.name, image: invitePhotos[player.name] }))];
-  const limit = capacity - baseMembers.length;
+  const pendingInvites = existingParty?.pendingInvites || 0;
+  const limit = Math.max(0, capacity - baseMembers.length - pendingInvites);
   const onlineFriends: Player[] = demo
     ? [...data.users.filter(p => p.friendStatus === "accepted").map((p, i) => ({ ...p, reason: ["Similar rank • Casual play", "Similar rank • Same goals", "Casual play • Same map"][i] })),
       { id: "lia", name: "Lia", game: game.id, online: false, style: "Chill", rank: "Casual", reason: "Casual play • Same map" },
@@ -164,11 +165,12 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
                 <View><Avatar name={index === 0 ? data.user.name : member.name} source={member.image} size={48} />{index === 0 && <View style={s.crown}><SvgUri uri={crown} width={13} height={10} /></View>}</View>
                 <Text style={s.memberName}>{member.name}</Text>
               </View>)}
-              {Array.from({ length: Math.max(0, capacity - members.length) }, (_, index) => <Pressable key={`invite-${index}`} accessibilityRole="button" accessibilityLabel="Invite player" accessibilityHint="Tap to invite. Hold to remove this spot." delayLongPress={500} onPressIn={() => { heldSpot.current = false; }} onLongPress={() => { heldSpot.current = true; openMemberMenu("remove-spot"); }} onPress={() => { if (!heldSpot.current) openMemberMenu("invite"); }} style={s.member}>
+              {Array.from({ length: Math.max(0, capacity - members.length - pendingInvites) }, (_, index) => <Pressable key={`invite-${index}`} accessibilityRole="button" accessibilityLabel="Invite player" accessibilityHint="Tap to invite. Hold to remove this spot." delayLongPress={500} onPressIn={() => { heldSpot.current = false; }} onLongPress={() => { heldSpot.current = true; openMemberMenu("remove-spot"); }} onPress={() => { if (!heldSpot.current) openMemberMenu("invite"); }} style={s.member}>
                 <View style={s.inviteCircle}><SvgUri uri={plus} width={16} height={16} /></View>
                 <Text style={[s.memberName, { color: colors.muted }]}>Invite</Text>
               </Pressable>)}
             </ScrollView></View>
+            <Text accessibilityLiveRegion="polite" style={styles.muted}>{baseMembers.length}/{capacity} joined{pendingInvites + invited.length > 0 ? ` · ${pendingInvites + invited.length} awaiting acceptance` : ""}. {members.length + pendingInvites >= capacity ? "All spots are taken or reserved. Add a spot to invite more players." : "Invited players join after accepting your invitation."}</Text>
           </View>
           <View style={s.section}>
             <Text style={s.label}>Game map</Text>
@@ -223,7 +225,7 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
         <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
           <Pressable accessibilityRole="button" accessibilityLabel="Close invite menu" onPress={() => setMenu(null)} style={StyleSheet.absoluteFill} />
           <GlassSurface style={[s.invitePopover, { left: popover.left, top: popover.top }]}>
-            {menu === "remove-spot" ? <Pressable accessibilityRole="button" accessibilityLabel="Remove spot" onPress={() => { setCapacity(value => Math.max(members.length, 1, value - 1)); setMenu(null); }} style={s.inviteOption}><Text style={[s.inviteText, { color: "#ff6b6b" }]}>Remove spot</Text></Pressable> : <>
+            {menu === "remove-spot" ? <Pressable accessibilityRole="button" accessibilityLabel="Remove spot" onPress={() => { setCapacity(value => Math.max(members.length + pendingInvites, 1, value - 1)); setMenu(null); }} style={s.inviteOption}><Text style={[s.inviteText, { color: "#ff6b6b" }]}>Remove spot</Text></Pressable> : <>
             <Pressable accessibilityRole="button" onPress={() => { setMenu(null); setOnlinePicker(true); }} style={s.inviteOption}><Text style={s.inviteText}>Invite Online Friends</Text></Pressable>
             <Pressable accessibilityRole="button" onPress={() => { setMenu(null); router.push({ pathname: "/players", params: { game: game.id, draft, limit: String(limit) } }); }} style={s.inviteOption}><Text style={[s.inviteText, { color: colors.brand }]}>Find Similar Players</Text></Pressable></>}
           </GlassSurface>
@@ -262,8 +264,8 @@ const s = StyleSheet.create({
   tag: { borderWidth: 1, borderColor: colors.brand, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 8, minWidth: 40, alignItems: "center", justifyContent: "center" },
   tagText: { color: colors.brand, fontFamily: "Pretendard-Bold", fontSize: 12, lineHeight: 17 },
   visibility: { backgroundColor: colors.card, borderRadius: 12, minHeight: 72, paddingHorizontal: 16, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 20 },
-  submit: { minHeight: 35, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 16, backgroundColor: colors.brand, alignItems: "center", justifyContent: "center" },
-  submitText: { color: "white", fontFamily: "Pretendard-Bold", fontSize: 16 },
+  submit: { minHeight: 48, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 16, backgroundColor: colors.brand, alignItems: "center", justifyContent: "center" },
+  submitText: { color: "#191919", fontFamily: "Pretendard-Bold", fontSize: 16 },
   overlay: { flex: 1, backgroundColor: "rgba(0,0,0,.6)", justifyContent: "flex-end", alignItems: "center" },
   sheet: { backgroundColor: colors.bg, width: "100%", maxWidth: 402, padding: 24, borderTopLeftRadius: 20, borderTopRightRadius: 20, gap: 16 },
   playstyleChoices: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingBottom: 8 },

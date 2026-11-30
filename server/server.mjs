@@ -79,6 +79,7 @@ const member = (party, user) =>
   one("SELECT 1 FROM members WHERE party_id=? AND user_id=?", party, user);
 const partyView = (p) => ({
   ...p,
+  pendingInvites: one("SELECT count(*) AS n FROM party_invites WHERE party_id=?", p.id).n,
   tags: JSON.parse(p.tags),
   is_open: !!p.is_open,
   members: all(

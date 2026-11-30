@@ -25,6 +25,7 @@ export type Party = {
   capacity: number;
   is_open: boolean;
   invited?: boolean;
+  pendingInvites?: number;
   status?: string;
   active?: boolean;
   gameInfo?: CatalogueGame;
