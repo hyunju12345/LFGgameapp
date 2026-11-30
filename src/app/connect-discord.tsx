@@ -1,11 +1,11 @@
 import React, { useState } from "react";
-import { Linking, Text, View } from "react-native";
+import { ActivityIndicator, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useStore } from "../store";
 import { deletePreviewParty, savePreviewParty, usePreviewParties } from "../party-preview";
 import { TeamPartyOptions } from "../team-party-options";
 import { normalizeDiscordLink } from "../discord-link";
-import { Avatar, Button, Empty, ErrorText, GameBanner, Screen, styles } from "../ui";
+import { Avatar, Button, Empty, ErrorText, GameBanner, Screen, colors, styles } from "../ui";
 export default function ConnectDiscord() {
   const { id, notice } = useLocalSearchParams<{ id: string; notice?: string }>();
   const { data, demo, request, refresh } = useStore();
@@ -70,11 +70,39 @@ export default function ConnectDiscord() {
       </View>
       <ErrorText message={error} />
       {!joined && !canJoin && <Button secondary title="Find another party" onPress={() => router.replace("/games")} />}
-      {joined && (!confirmLeave ? <Button secondary title="Leave party" onPress={() => setConfirmLeave(true)} /> : <View style={styles.card}>
-        <Text style={styles.label}>Leave this party?</Text><Text style={styles.muted}>{owner ? party.members.length === 1 ? "You’re the last member. Leaving removes this party from Tomoru." : "Another member will become the owner." : "You’ll need an open spot or invitation to join again."} Your Discord server membership won’t change.</Text>
-        <Button title="Leave party now" busy={busy} onPress={() => void leave()} /><Button secondary title="Stay in party" disabled={busy} onPress={() => setConfirmLeave(false)} />
-      </View>)}
+      {joined && <Pressable accessibilityRole="button" accessibilityLabel="Leave party" onPress={() => { setError(""); setConfirmLeave(true); }} style={s.leaveLink}><Text style={s.leaveLinkText}>Leave party</Text></Pressable>}
+      <Modal visible={confirmLeave && !!joined} transparent animationType="fade" onRequestClose={() => { if (!busy) setConfirmLeave(false); }}>
+        <View style={s.overlay}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Dismiss leave confirmation" disabled={busy} onPress={() => setConfirmLeave(false)} style={StyleSheet.absoluteFill} />
+          <View style={s.dialog} accessibilityViewIsModal accessibilityLabel="Leave party confirmation">
+            <ScrollView contentContainerStyle={s.dialogContent} keyboardShouldPersistTaps="handled">
+              <View style={s.warningIcon}><Text accessible={false} style={s.warningMark}>!</Text></View>
+              <Text style={s.dialogTitle}>Leave this party?</Text>
+              <Text style={s.dialogDescription}>{owner ? party.members.length === 1 ? "You’re the last member. Leaving removes this party from Tomoru." : "Another member will become the owner." : "You’ll need an open spot or invitation to join again."} Your Discord server membership won’t change.</Text>
+              <ErrorText message={error} />
+              <Pressable accessibilityRole="button" accessibilityLabel="Leave party now" accessibilityState={{ busy, disabled: busy }} disabled={busy} onPress={() => void leave()} style={({ pressed }) => [s.dangerButton, (pressed || busy) && { opacity: .7 }]}>{busy ? <ActivityIndicator color="white" /> : <Text style={s.dangerText}>Leave party</Text>}</Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Stay in party" disabled={busy} onPress={() => setConfirmLeave(false)} style={s.cancelButton}><Text style={s.cancelText}>Stay in party</Text></Pressable>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
       <Text style={styles.muted}>Discord handles sign-in and server access. A channel link works after you’ve joined its server.</Text>
     </>}
   </Screen>;
 }
+
+const s = StyleSheet.create({
+  leaveLink: { minHeight: 48, borderWidth: 1, borderColor: "#754044", borderRadius: 16, alignItems: "center", justifyContent: "center", padding: 12 },
+  leaveLinkText: { color: "#ff8585", fontFamily: "Pretendard-SemiBold", fontSize: 16 },
+  overlay: { flex: 1, backgroundColor: "rgba(0,0,0,.76)", alignItems: "center", justifyContent: "center", padding: 24 },
+  dialog: { width: "100%", maxWidth: 354, maxHeight: "90%", borderRadius: 24, borderWidth: 1, borderColor: "#644044", backgroundColor: colors.card, overflow: "hidden" },
+  dialogContent: { padding: 24, gap: 16, alignItems: "center" },
+  warningIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: "#512e32", borderWidth: 1, borderColor: "#8c474c", alignItems: "center", justifyContent: "center" },
+  warningMark: { color: "#ff8585", fontFamily: "Pretendard-Bold", fontSize: 32, lineHeight: 40 },
+  dialogTitle: { color: "#ff8585", fontFamily: "Pretendard-Bold", fontSize: 20, lineHeight: 28, textAlign: "center" },
+  dialogDescription: { color: "#d0c6c7", fontFamily: "Pretendard-Regular", fontSize: 14, lineHeight: 22, textAlign: "center" },
+  dangerButton: { width: "100%", minHeight: 48, borderRadius: 16, backgroundColor: "#b62f3c", alignItems: "center", justifyContent: "center", padding: 12 },
+  dangerText: { color: "white", fontFamily: "Pretendard-Bold", fontSize: 16 },
+  cancelButton: { width: "100%", minHeight: 48, borderRadius: 16, borderWidth: 1, borderColor: "#686166", alignItems: "center", justifyContent: "center", padding: 12 },
+  cancelText: { color: "white", fontFamily: "Pretendard-SemiBold", fontSize: 16 },
+});
