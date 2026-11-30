@@ -3,6 +3,7 @@ import { Linking, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useStore } from "../store";
 import { deletePreviewParty, savePreviewParty, usePreviewParties } from "../party-preview";
+import { TeamPartyOptions } from "../team-party-options";
 import { normalizeDiscordLink } from "../discord-link";
 import { Avatar, Button, Empty, ErrorText, GameBanner, Screen, styles } from "../ui";
 export default function ConnectDiscord() {
@@ -55,7 +56,7 @@ export default function ConnectDiscord() {
   return <Screen title="Party" onBack={() => router.replace("/games")}>
     {!party ? <><Empty title="Party unavailable" detail="This party may have closed. Choose another party." /><Button title="View parties" onPress={() => router.replace("/games")} /></> : <>
       {(notice === "created" || notice === "updated") && <Text accessibilityLiveRegion="polite" style={styles.muted}>{notice === "created" ? "Party created. Your squad is ready to get started." : "Changes saved."}</Text>}
-      <Text style={styles.title}>{party.name}</Text>
+      <View style={styles.spread}><Text style={[styles.title, { flex: 1 }]}>{party.name}</Text><TeamPartyOptions party={party} onDeleted={() => router.replace("/games")} /></View>
       <GameBanner game={party.game} subtitle={party.mode} />
       <View style={{ gap: 8 }}><Text style={styles.label}>Party members · {party.members.length}/{party.capacity}</Text><Text accessibilityLiveRegion="polite" style={styles.muted}>{party.members.length} joined · {pending} awaiting acceptance · {Math.max(0, party.capacity - party.members.length - pending)} open spots</Text></View>
       <View style={[styles.row, { flexWrap: "wrap", gap: 16 }]}>{party.members.map(member => <View key={member.id} style={{ alignItems: "center", gap: 8 }}><Avatar name={member.name} /><Text style={styles.muted}>{member.name}</Text></View>)}</View>
@@ -68,7 +69,6 @@ export default function ConnectDiscord() {
         </>}
       </View>
       <ErrorText message={error} />
-      {owner && <Button secondary title="Edit party" onPress={() => router.push(`/party/${party.id}`)} />}
       {!joined && !canJoin && <Button secondary title="Find another party" onPress={() => router.replace("/games")} />}
       {joined && (!confirmLeave ? <Button secondary title="Leave party" onPress={() => setConfirmLeave(true)} /> : <View style={styles.card}>
         <Text style={styles.label}>Leave this party?</Text><Text style={styles.muted}>{owner ? party.members.length === 1 ? "You’re the last member. Leaving removes this party from Tomoru." : "Another member will become the owner." : "You’ll need an open spot or invitation to join again."} Your Discord server membership won’t change.</Text>
