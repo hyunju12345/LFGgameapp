@@ -9,5 +9,5 @@ export const iconSources = {
   friendActive: require("../assets/figma/c5bb9.svg"),
   chatActive: require("../assets/figma/c6a05.svg"),
   myActive: require("../assets/figma/ec378.svg"),
-  bell: require("../assets/figma/bb3ef.svg"),
+  bell: require("../assets/bell-plain.svg"),
 };

@@ -136,9 +136,9 @@ export default function Home() {
 const home = StyleSheet.create({
   content: { paddingTop: 24, paddingBottom: 32, gap: 20 },
   header: { paddingHorizontal: 20, gap: 16, alignItems: "center" },
-  notificationBadge: { position: "absolute", right: -4, top: -4, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, backgroundColor: colors.brand, alignItems: "center", justifyContent: "center" },
+  notificationBadge: { position: "absolute", right: 0, top: 0, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, borderWidth: 2, borderColor: colors.bg, backgroundColor: colors.brand, alignItems: "center", justifyContent: "center" },
   notificationCount: { color: colors.bg, fontSize: 10, fontFamily: "Pretendard-Bold" },
-  bell: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
+  bell: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   divider: { height: 0, width: 370, alignSelf: "center" },
   main: { paddingHorizontal: 20, gap: 24 },
   section: { gap: 16 },
