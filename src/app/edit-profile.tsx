@@ -6,6 +6,7 @@ import { gameById, games } from "../data";
 import { DesignHeader, DesignIcon, PreviewStatusBar, GameRow, Portrait, PreferenceRow, design, portraits } from "../figma-screens";
 import { savePreferences, usePreferences } from "../profile-preferences";
 import { useStore } from "../store";
+import { normalizeDiscordLink } from "../discord-link";
 import { ErrorText, Field, styles } from "../ui";
 
 const options = {
@@ -36,13 +37,13 @@ function EditForm() {
     : [{ game: user.game, rank: user.rank, role: "" }]);
 
   async function complete() {
-    if (demo) { router.push("/auth"); return; }
     setBusy(true);
     setError("");
     try {
-      await request("/profile", "PATCH", { name, style, rank, game: selectedGames[0]?.game || user.game });
-      await savePreferences(user.id, { ...values, games: selectedGames.map((g, index) => index === 0 ? { ...g, rank } : g) });
-      await refresh();
+      const discordUrl = normalizeDiscordLink(values.discordLink ?? user.discord_url);
+      if (!demo) await request("/profile", "PATCH", { discord_url: discordUrl, name, style, rank, game: selectedGames[0]?.game || user.game });
+      await savePreferences(user.id, { ...values, discordLink: discordUrl, games: selectedGames.map((g, index) => index === 0 ? { ...g, rank } : g) });
+      if (!demo) await refresh();
       router.back();
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
@@ -61,6 +62,11 @@ function EditForm() {
           <Pressable accessibilityRole="button" accessibilityLabel="Edit name" onPress={() => setMenu(menu === "name" ? null : "name")} style={styles.row}>
             <Text style={design.identityName}>{name}</Text><DesignIcon name="edit" size={14} />
           </Pressable>
+        </View>
+        <View style={styles.section}>
+          <Text style={design.title}>Discord channel</Text>
+          <Field accessibilityLabel="My Discord invite or channel link" placeholder="https://discord.gg/your-invite" value={values.discordLink ?? user.discord_url ?? ""} onChangeText={discordLink => setChanges(current => ({ ...current, discordLink }))} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
+          <Text style={styles.muted}>This link is visible to other players on your profile. Leave it blank to remove it.</Text>
         </View>
         {menu === "name" && <Field accessibilityLabel="Display name" value={name} onChangeText={setName} maxLength={30} />}
         <View style={styles.section}>

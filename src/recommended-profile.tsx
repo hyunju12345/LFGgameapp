@@ -1,3 +1,4 @@
+import { DiscordAccountPreview } from "./discord-account-preview";
 import React, { useCallback, useRef, useState } from "react";
 import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -6,6 +7,7 @@ import { router, useFocusEffect } from "expo-router";
 import { Player, gameById } from "./data";
 import { Avatar, Empty, ErrorText, colors, styles } from "./ui";
 import { DesignHeader, DesignIcon, PreviewStatusBar } from "./figma-screens";
+import { DiscordProfileLink } from "./discord-profile-link";
 import { MatchDetails } from "./match-details";
 import { useStore } from "./store";
 const history = [
@@ -13,8 +15,8 @@ const history = [
   { game: "valorant", mode: "Unrated", date: "Nov 8, 2026", result: "Defeat" },
   { game: "valorant", mode: "Unrated", date: "Nov 8, 2026", result: "Victory" },
 ];
-export function RecommendedProfile({ player }: { player: Player }) {
-  const { demo, request, refresh } = useStore();
+export function RecommendedProfile({ player, onBack }: { player: Player; onBack?: () => void }) {
+  const { data, demo, request, refresh } = useStore();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [matchExpanded, setMatchExpanded] = useState(false);
@@ -44,7 +46,7 @@ export function RecommendedProfile({ player }: { player: Player }) {
   }
   return <SafeAreaView edges={["top"]} style={styles.page}>
     <PreviewStatusBar />
-    <View style={{ paddingHorizontal: 4 }}><DesignHeader onBack={() => router.replace("/friends")} title={player.name} action={<View style={{ width: 28, alignItems: "center" }}><DesignIcon name="more" /></View>} /></View>
+    <View style={{ paddingHorizontal: 4 }}><DesignHeader onBack={onBack || (() => router.replace("/friends"))} title={player.name} action={<View style={{ width: 28, alignItems: "center" }}><DesignIcon name="more" /></View>} /></View>
     <ScrollView ref={scroll} showsVerticalScrollIndicator={false} contentContainerStyle={s.content}>
       <View style={s.hero}>
         <View style={s.identity}>
@@ -54,7 +56,7 @@ export function RecommendedProfile({ player }: { player: Player }) {
           </View>
           <Text style={s.name}>{player.name}</Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${match}% match. ${matchExpanded ? "Hide" : "Show"} match details`} accessibilityState={{ expanded: matchExpanded }} onPress={() => setMatchExpanded(value => !value)}>
+        {player.match !== undefined && <Pressable accessibilityRole="button" accessibilityLabel={`${match}% match. ${matchExpanded ? "Hide" : "Show"} match details`} accessibilityState={{ expanded: matchExpanded }} onPress={() => setMatchExpanded(value => !value)}>
         <LinearGradient colors={["#303030", "#715695"]} start={{ x: 0, y: 0 }} end={{ x: 1.1547, y: .31 }} style={s.compatibility}>
           <View style={styles.spread}><Animated.Text style={[s.name, { color: progress.interpolate({ inputRange: [0, 50, 100], outputRange: ["#a9baff", "#d0a8ff", "#f1ceff"] }) }]}>{displayMatch}% Match</Animated.Text><Text accessible={false} style={{ color: "white", fontSize: 16 }}>{matchExpanded ? "⌃" : "⌄"}</Text></View>
           <View style={s.track} accessibilityRole="progressbar" accessibilityLabel="Player match" accessibilityValue={{ min: 0, max: 100, now: match }}><Animated.View style={[s.progress, { overflow: "hidden", width: progress.interpolate({ inputRange: [0, 100], outputRange: ["0%", "100%"] }) }]}><LinearGradient colors={["#aaacff", colors.brand]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
@@ -65,12 +67,14 @@ export function RecommendedProfile({ player }: { player: Player }) {
           </Animated.View></View>
           {matchExpanded && <MatchDetails player={player} />}
         </LinearGradient>
-        </Pressable>
-        <View style={s.actions}>
-          <Pressable accessibilityRole="button" onPress={() => demo ? router.push({ pathname: "/preview-conversation", params: { id: player.id } }) : setError("Join a shared party to chat.")} style={[s.action, s.message]}><Text style={s.actionText}>Message</Text></Pressable>
+        </Pressable>}
+        {!onBack && <View style={s.actions}>
+          <Pressable accessibilityRole="button" onPress={() => { const party = data.parties.find(p => p.members.some(m => m.id === player.id) && p.members.some(m => m.id === data.user.id)); router.push(party ? { pathname: "/connect-discord", params: { id: party.id } } : "/games"); }} style={[s.action, s.message]}><Text style={s.actionText}>Discord</Text></Pressable>
           <Pressable accessibilityRole="button" disabled={busy || (player.friendStatus === "pending" && !player.incoming)} onPress={() => void add()} style={[s.action, { backgroundColor: colors.brand }]}><Text style={s.actionText}>{busy ? "…" : player.friendStatus === "pending" ? player.incoming ? "Accept" : "Requested" : "Add friend"}</Text></Pressable>
-        </View>
+        </View>}
       </View>
+      <DiscordAccountPreview name={player.name} />
+      <DiscordProfileLink link={player.discord_url} />
       {!!error && <ErrorText message={error} />}
       <View style={{ gap: 24 }}>
         <View style={{ gap: 16 }}><Text style={s.title}>Play preferences</Text>

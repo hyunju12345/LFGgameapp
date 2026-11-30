@@ -48,7 +48,7 @@ export default function PartyDetail() {
     try {
       await request(`/parties/${id}/join`, "POST");
       await refresh();
-      router.push({ pathname: "/chat", params: { id } });
+      router.push({ pathname: "/connect-discord", params: { id } });
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -134,8 +134,8 @@ export default function PartyDetail() {
       <ErrorText message={error} />
       {joined ? (
         <Button
-          title="Open party chat"
-          onPress={() => router.push({ pathname: demo ? "/preview-conversation" : "/chat", params: { id: demo ? `party:${p.id}` : id } })}
+          title="Connect to Discord"
+          onPress={() => router.push({ pathname: "/connect-discord", params: { id } })}
         />
       ) : (
         <Button

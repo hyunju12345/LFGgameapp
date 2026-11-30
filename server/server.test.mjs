@@ -72,6 +72,12 @@ test("two real accounts: friendship, private data, party capacity, chat, persist
     password,
   });
   assert.equal(login.data.user.id, a.data.user.id);
+  const discordProfile = { name: "Raina", game: "lol", style: "Chill", rank: "Casual", discord_url: "https://discord.gg/raina-test" };
+  assert.equal((await req("/profile", at, "PATCH", discordProfile)).data.discord_url, discordProfile.discord_url);
+  assert.equal((await req("/bootstrap", bt)).data.users.find(user => user.id === a.data.user.id).discord_url, discordProfile.discord_url);
+  assert.equal((await req("/profile", at, "PATCH", { ...discordProfile, discord_url: "https://example.com" })).status, 400);
+  assert.equal((await req("/profile", at, "PATCH", { ...discordProfile, discord_url: "" })).data.discord_url, "");
+
   assert.match(a.data.user.friendCode, /^[A-F0-9]{8}$/);
   assert.notEqual(a.data.user.friendCode, b.data.user.friendCode);
   assert.equal(login.data.user.friendCode, a.data.user.friendCode);
@@ -156,10 +162,11 @@ test("two real accounts: friendship, private data, party capacity, chat, persist
     403,
   );
   const invitation = await req("/parties", at, "POST", {
-    name: "Invited squad", game: "lol", mode: "ARAM", tags: [], capacity: 2, is_open: false,
+    discord_url: "https://discord.gg/tomoru-test", name: "Invited squad", game: "lol", mode: "ARAM", tags: [], capacity: 2, is_open: false,
     invitees: [b.data.user.id],
   });
   assert.equal(invitation.status, 200);
+  assert.equal(invitation.data.discord_url, "https://discord.gg/tomoru-test");
   assert.equal(invitation.data.pendingInvites, 1);
   assert.equal((await req("/bootstrap", bt)).data.parties.find(p => p.id === invitation.data.id).invited, true);
   assert.equal((await req("/bootstrap", at)).data.parties.find(p => p.id === invitation.data.id).invited, false);
@@ -177,13 +184,16 @@ test("two real accounts: friendship, private data, party capacity, chat, persist
   const editable = await req("/parties", at, "POST", { name: "Editable party", game: "lol", mode: "ARAM", tags: ["Chill"], capacity: 3, is_open: false, invitees: [b.data.user.id, c.data.user.id] });
   const editableId = editable.data.id;
   await req(`/parties/${editableId}/join`, bt, "POST");
-  const update = { name: "Updated squad", game: "valorant", mode: "Unrated", tags: ["For fun"], capacity: 3, is_open: false };
+  const update = { discord_url: "https://discord.com/channels/123/456", name: "Updated squad", game: "valorant", mode: "Unrated", tags: ["For fun"], capacity: 3, is_open: false };
   assert.equal((await req(`/parties/${editableId}`, bt, "PATCH", update)).status, 403);
   assert.equal((await req(`/parties/${editableId}`, at, "PATCH", { ...update, capacity: 1 })).status, 400);
   assert.equal((await req(`/parties/${editableId}`, at, "PATCH", { ...update, capacity: 2 })).status, 400);
   const edited = await req(`/parties/${editableId}`, at, "PATCH", update);
   assert.equal(edited.status, 200);
   assert.equal(edited.data.name, "Updated squad");
+  assert.equal(edited.data.discord_url, update.discord_url);
+  assert.equal((await req("/bootstrap", bt)).data.parties.find(p => p.id === editableId).discord_url, update.discord_url);
+  assert.equal((await req(`/parties/${editableId}`, at, "PATCH", { ...update, discord_url: "https://example.com/invite" })).status, 400);
   assert.equal(edited.data.members.length, 2);
   assert.equal(edited.data.game, "valorant");
   assert.equal((await req("/bootstrap", ct)).data.parties.find(party => party.id === editableId).invited, true);

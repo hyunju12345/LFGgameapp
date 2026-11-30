@@ -16,7 +16,7 @@ export default function Auth() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const { request, signIn } = useStore();
+  const { demo, request, signIn } = useStore();
   async function submit() {
     if (busy) return;
     setError("");
@@ -43,9 +43,10 @@ export default function Auth() {
       >
         <View style={{ alignItems: "center", gap: 16, paddingVertical: 24 }}>
           <Avatar name="Raina" size={80} />
-          <Text style={[styles.title, { fontSize: 32 }]}>PartyUp</Text>
+          <Text style={[styles.title, { fontSize: 32 }]}>Tomoru</Text>
           <Text style={styles.muted}>Good games start with good people.</Text>
         </View>
+        {demo && <View style={{ gap: 8 }}><Button title="Continue with Discord" onPress={() => router.replace("/profile")} /><Text style={[styles.muted, { textAlign: "center" }]}>Prototype preview · opens a connected Discord profile.</Text></View>}
         {register && (
           <Field
             accessibilityLabel="Display name"
@@ -93,7 +94,7 @@ export default function Auth() {
           </Text>
         </Pressable>
         <Text style={[styles.muted, { textAlign: "center" }]}>
-          Your account connects to your PartyUp server. Game accounts are not
+          Your account connects to your Tomoru server. Game accounts are not
           linked automatically.
         </Text>
       </KeyboardAvoidingView>

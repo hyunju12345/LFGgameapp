@@ -1,7 +1,9 @@
+import { DiscordAccountPreview } from "../../../discord-account-preview";
 import React, { useState } from "react";
 import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
+import { DiscordProfileLink } from "../../../discord-profile-link";
 import { RecommendedProfile } from "../../../recommended-profile";
 import { gameById } from "../../../data";
 import { DesignHeader, DesignIcon, PreviewStatusBar, GameRow, Portrait, design, friendPhotos, portraits } from "../../../figma-screens";
@@ -36,11 +38,11 @@ export default function FriendProfile() {
               <Portrait name={player.name} source={isMay ? portraits.May : friendPhotos[player.name]} online={player.online && (!demo || player.name !== "Lemon")} />
               <Text style={design.identityName}>{player.name}</Text>
               <Pressable accessibilityRole="button" style={[design.pill, { backgroundColor: "transparent", borderColor: "white", borderWidth: 1 }]} onPress={() => {
-                if (demo) router.push({ pathname: "/preview-conversation", params: { id: player.id } });
-                else if (shared && party) router.push({ pathname: "/chat", params: { id: party.id } });
-                else setInfo("Join a shared party to chat.");
-              }}><Text style={design.pillText}>Message</Text></Pressable>
+                router.push(shared && party ? { pathname: "/connect-discord", params: { id: party.id } } : "/games");
+              }}><Text style={design.pillText}>Discord</Text></Pressable>
             </View>
+            <DiscordAccountPreview name={player.name} />
+            <DiscordProfileLink link={player.discord_url} />
             <ErrorText message={info} />
             {party && (
               <View style={styles.section}>

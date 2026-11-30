@@ -47,13 +47,13 @@ npx eas-cli@latest build --platform ios --profile development
 
 ## 구현한 기능
 
-- 홈, 친구 목록, 게임 목록, 파티 상세, 파티 생성, 추천 팀원, 파티 채팅, 프로필
+- 홈, 친구 목록, 게임 목록, 파티 상세, 파티 생성, 추천 팀원, Discord 채널 연결, 프로필
 - 이메일·비밀번호 회원가입 / 로그인 / 로그아웃. 비밀번호는 salt + scrypt로 해시하며 네이티브 로그인 토큰은 SecureStore에 저장
 - 친구 요청·수락, 이름으로 플레이어 검색
 - 파티 이름·게임·게임 모드·정원·플레이 스타일·공개 여부 설정
 - 공개 파티 탐색·참여·탈퇴, 정원 검사, 파티장이 나갈 때 다른 멤버에게 소유권 이전
-- 파티 멤버만 채팅 조회·전송 가능. 2.5초 간격으로 메시지 갱신, SQLite 영구 저장
-- 게임·플레이 스타일·랭크에 따른 간단한 호환도 계산, 프로필 수정
+- 파티마다 Discord 초대/채널 링크 저장. 파티 카드와 Make party 완료 후 Connect to Discord로 이동. 기존 채팅 주소는 파티 화면으로 안내.
+- 게임·플레이 스타일·랭크에 따른 간단한 호환도 계산, 프로필과 개인 Discord 링크 수정
 - 연결 실패·입력 오류·빈 목록·정원 초과·로그인 만료 처리
 
 처음에는 **Design preview** 배너가 있는 디자인 미리보기가 나옵니다. Raina / May 등의 예시 인물은 실제 계정이 아니며, 미리보기에서 데이터 변경 버튼을 누르면 가입 화면으로 이동합니다. 회원가입 후에는 실제 서버 데이터만 표시합니다. 친구와 각자 가입해 같은 서버에 연결하면 서로 검색하고 같은 파티에서 채팅할 수 있습니다.
@@ -80,8 +80,8 @@ npx eas-cli@latest build --platform ios --profile development
 ```sh
 npm run server
 # PORT, DATA_DIR, WEB_ORIGIN 환경변수 지원
-# Docker로 실행할 때 server/ 디렉터리를 빌드 컨텍스트로 사용
-docker build -t partyup-api server
+# Docker로 실행할 때 저장소 루트를 빌드 컨텍스트로 사용
+docker build -f server/Dockerfile -t partyup-api .
 docker run -p 8787:8787 -v partyup-data:/data partyup-api
 ```
 
@@ -105,3 +105,7 @@ npm run export
 [원본 Figma](https://www.figma.com/design/hKbU34pQo2UzK4zTr6GBCs/Raina-project-3-1?node-id=116-283)
 
 홈 `125:762`, 파티 상세 `125:903`, 파티 생성 `130:1498`, 추천 `148:2689`, 채팅 `166:4869`를 기준으로 구현했습니다. 가입·빈 상태·오류·프로필 설정은 실제 사용을 위해 추가했습니다. 원본에서 반복되어 있던 게임명은 해당 이미지의 게임명으로 정리했습니다. OS 상태 표시줄은 실제 기기의 것을 사용합니다. 글꼴 라이선스는 `assets/fonts/OFL.txt`에 있습니다. 게임 아트와 아바타의 공개 배포 권한은 제공된 디자인의 권리 범위에 따릅니다.
+
+## Discord prototype
+
+게스트 프로필의 Connected 표시는 프로토타입이며 실제 OAuth 인증이 아닙니다. Continue with Discord 버튼은 연결 상태의 프로필 미리보기를 엽니다. 실제 Discord 계정 인증은 개발자 앱 등록 후 별도 구현·설정이 필요합니다. 파티/개인 채널 링크 이동은 실제 HTTPS Discord 링크를 사용하며 서버 가입 권한은 Discord에서 처리합니다.

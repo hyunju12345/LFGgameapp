@@ -1,3 +1,4 @@
+import { DiscordAccountPreview } from "../../discord-account-preview";
 import React, { useState } from "react";
 import * as Clipboard from "expo-clipboard";
 import { Pressable, ScrollView, Text, View } from "react-native";
@@ -7,6 +8,7 @@ import { useStore } from "../../store";
 import { gameById } from "../../data";
 import { DesignHeader, DesignIcon, DesignSwitch, PreviewStatusBar, GameRow, Portrait, PreferenceRow, design, portraits } from "../../figma-screens";
 import { savePreferences, usePreferences } from "../../profile-preferences";
+import { DiscordProfileLink } from "../../discord-profile-link";
 import { colors, styles } from "../../ui";
 
 export default function Profile() {
@@ -47,6 +49,8 @@ export default function Profile() {
             : <Pressable accessibilityRole="button" onPress={() => router.push("/auth")}><Text style={styles.link}>Sign in to get your friend code</Text></Pressable>}
           <Pressable accessibilityRole="button" onPress={() => router.push("/edit-profile")} style={[design.pill, { marginTop: -1.5 }]}><Text style={[design.pillText, { color: "#959595" }]}>Edit profile</Text></Pressable>
         </View>
+        <DiscordAccountPreview name={user.name} />
+        <DiscordProfileLink link={demo ? preferences.discordLink : user.discord_url} />
         <View style={[design.card, styles.spread, { minHeight: 53 }]}>
           <Text style={design.rowText}>Ready to play</Text>
           <DesignSwitch label="Ready to play" value={preferences.ready} onChange={ready => update({ ...preferences, ready })} />

@@ -1,4 +1,5 @@
 import http from "node:http";
+import { normalizeDiscordLink } from "../src/discord-link.ts";
 import { searchSteam, steamGame } from "./steam.mjs";
 import { DatabaseSync } from "node:sqlite";
 import {
@@ -28,6 +29,7 @@ CREATE TABLE IF NOT EXISTS game_library(user_id TEXT REFERENCES users(id),game_i
 CREATE TABLE IF NOT EXISTS game_library_initialized(user_id TEXT PRIMARY KEY REFERENCES users(id));`);
 db.exec(`CREATE TABLE IF NOT EXISTS party_invites(party_id TEXT REFERENCES parties(id) ON DELETE CASCADE,user_id TEXT REFERENCES users(id),PRIMARY KEY(party_id,user_id));`);
 db.exec(`CREATE TABLE IF NOT EXISTS current_parties(user_id TEXT PRIMARY KEY REFERENCES users(id),party_id TEXT REFERENCES parties(id) ON DELETE CASCADE);`);
+if (!db.prepare("PRAGMA table_info(parties)").all().some(column => column.name === "discord_url")) db.exec("ALTER TABLE parties ADD COLUMN discord_url TEXT NOT NULL DEFAULT ''");
 const libraryDefaults = ["lol", "steam:477160", "steam:1262540", "steam:467360"];
 const catalogueDefaults = [
  {id:"steam:477160",steamId:477160,name:"Human: Fall Flat",modes:["Default"]},
@@ -66,10 +68,12 @@ function newFriendCode() {
   return code;
 }
 for (const user of all("SELECT id FROM users WHERE friend_code IS NULL")) run("UPDATE users SET friend_code=? WHERE id=?", newFriendCode(), user.id);
+if (!all("PRAGMA table_info(users)").some(column => column.name === "discord_url")) db.exec("ALTER TABLE users ADD COLUMN discord_url TEXT NOT NULL DEFAULT ''");
 const profile = (u) => ({
   id: u.id,
   name: u.name,
   friendCode: u.friend_code,
+  discord_url: u.discord_url || "",
   game: u.game,
   style: u.style,
   rank: u.rank,
@@ -227,12 +231,15 @@ async function dispatch(req, b, url) {
     if (!games.has(b.game) && !one("SELECT 1 FROM game_catalog WHERE id=?", b.game)) fail(400, "Choose a game from your library.");
     const style = text(b.style, 2, 30, "Playstyle");
     const rank = text(b.rank, 2, 30, "Rank");
+    let discordUrl;
+    try { discordUrl = normalizeDiscordLink(b.discord_url ?? u.discord_url); } catch (e) { fail(400, e.message); }
     run(
-      "UPDATE users SET name=?,game=?,style=?,rank=? WHERE id=?",
+      "UPDATE users SET name=?,game=?,style=?,rank=?,discord_url=? WHERE id=?",
       name,
       b.game,
       style,
       rank,
+      discordUrl,
       u.id,
     );
     return profile(one("SELECT * FROM users WHERE id=?", u.id));
@@ -338,10 +345,12 @@ async function dispatch(req, b, url) {
       fail(400, "Choose up to 5 playstyles.");
     const invitees = b.invitees ?? [];
     if (!Array.isArray(invitees) || invitees.length > b.capacity - 1 || invitees.some(id => typeof id !== "string" || id === u.id || !one("SELECT 1 FROM users WHERE id=?", id)) || new Set(invitees).size !== invitees.length) fail(400, "Choose valid players within your party size.");
+    let discordUrl;
+    try { discordUrl = normalizeDiscordLink(b.discord_url); } catch (e) { fail(400, e.message); }
     const id = randomUUID();
     transaction(() => {
       run(
-        "INSERT INTO parties VALUES(?,?,?,?,?,?,?,?)",
+        "INSERT INTO parties(id,owner,name,game,mode,tags,capacity,is_open) VALUES(?,?,?,?,?,?,?,?)",
         id,
         u.id,
         name,
@@ -351,6 +360,7 @@ async function dispatch(req, b, url) {
         b.capacity,
         b.is_open ? 1 : 0,
       );
+      run("UPDATE parties SET discord_url=? WHERE id=?", discordUrl, id);
       run("INSERT INTO members VALUES(?,?)", id, u.id);
       run("INSERT OR REPLACE INTO current_parties VALUES(?,?)", u.id, id);
       invitees.forEach(userId => run("INSERT INTO party_invites VALUES(?,?)", id, userId));
@@ -368,6 +378,8 @@ async function dispatch(req, b, url) {
     }
     if (!m[2] && method === "PATCH") {
       if (p.owner !== u.id) fail(403, "Only the party owner can edit this party.");
+      let discordUrl;
+      try { discordUrl = normalizeDiscordLink(b.discord_url ?? p.discord_url); } catch (e) { fail(400, e.message); }
       const name = text(b.name, 2, 50, "Party name");
       if (!games.has(b.game) && !one("SELECT 1 FROM game_catalog WHERE id=?", b.game)) fail(400, "Choose a game from your library.");
       const mode = text(b.mode, 2, 50, "Game mode");
@@ -379,6 +391,7 @@ async function dispatch(req, b, url) {
       const pending = new Set([...all("SELECT user_id FROM party_invites WHERE party_id=?", p.id).map(row => row.user_id), ...invitees].filter(id => !member(p.id, id)));
       if (pending.size > b.capacity - size) fail(400, "Keep enough spots for invited players.");
       transaction(() => {
+        run("UPDATE parties SET discord_url=? WHERE id=?", discordUrl, p.id);
         run("UPDATE parties SET name=?,game=?,mode=?,tags=?,capacity=?,is_open=? WHERE id=?", name, b.game, mode, JSON.stringify(b.tags), b.capacity, b.is_open ? 1 : 0, p.id);
         invitees.filter(id => !member(p.id, id)).forEach(id => run("INSERT OR IGNORE INTO party_invites VALUES(?,?)", p.id, id));
       });

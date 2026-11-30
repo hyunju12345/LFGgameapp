@@ -2,6 +2,7 @@ import { previewMatchFor } from "./preview-match";
 import type { ImageSourcePropType } from "react-native";
 export type Player = {
   friendCode?: string;
+  discord_url?: string;
   id: string;
   name: string;
   game: string;
@@ -26,6 +27,7 @@ export type Party = {
   is_open: boolean;
   invited?: boolean;
   pendingInvites?: number;
+  discord_url?: string;
   status?: string;
   active?: boolean;
   gameInfo?: CatalogueGame;

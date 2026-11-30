@@ -15,7 +15,7 @@ export function ActivePartyCard({ party, demo = false, compact = false }: { part
   const name = party?.name || "Team Korea";
   const exampleFaces = !demo ? null : !party || party.id === "team-korea" ? faces : party.id === "team-parsons" ? [faces[1], faces[0], require("../assets/figma/97223.png")] : party.id.startsWith("toad-lover") ? [faces[3], faces[1], faces[0], require("../assets/figma/97223.png")] : null;
   return <Pressable accessibilityRole="button" accessibilityLabel={`Open ${name}`}
-    onPress={() => router.push({ pathname: "/party/[id]", params: { id: party?.id || "team-korea" } })} style={[s.card, compact && { minHeight: 120 }]}>
+    onPress={() => router.push({ pathname: "/connect-discord", params: { id: party?.id || "team-korea" } })} style={[s.card, compact && { minHeight: 120 }]}>
     <Image source={party?.game === "mario-kart" ? require("../assets/figma/b14d6.png") : game.image} style={s.background} resizeMode="cover" />
     <LinearGradient colors={[isActive ? colors.brand : "black", "rgba(0,0,0,.3)"]} start={{ x: 0, y: .5 }} end={{ x: 1, y: .5 }} style={StyleSheet.absoluteFill} />
     <View style={{ flex: 1, gap: 16 }}>

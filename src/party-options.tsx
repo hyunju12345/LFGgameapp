@@ -40,7 +40,7 @@ export function PartyOptions({ onDelete, title, detail, onOpenChat, disabled = f
             <Pressable accessibilityRole="button" accessibilityLabel="Confirm delete" disabled={busy} onPress={() => void remove()} style={[s.action, { backgroundColor: "#ff7575" }]}>{busy ? <ActivityIndicator color="black" /> : <Text style={s.confirm}>Delete</Text>}</Pressable>
           </View>
         </View> : <View style={[s.menu, position]}>
-          {onOpenChat && <Pressable accessibilityRole="button" onPress={() => { close(); onOpenChat(); }} style={{ paddingHorizontal: 16, paddingVertical: 16 }}><Text style={{ color: "white", fontFamily: "Pretendard-Medium", fontSize: 14 }}>Open party chat</Text></Pressable>}
+          {onOpenChat && <Pressable accessibilityRole="button" onPress={() => { close(); onOpenChat(); }} style={{ paddingHorizontal: 16, paddingVertical: 16 }}><Text style={{ color: "white", fontFamily: "Pretendard-Medium", fontSize: 14 }}>Connect to Discord</Text></Pressable>}
           <Pressable accessibilityRole="button" accessibilityLabel="Delete" onPress={() => setConfirm(true)} style={{ paddingHorizontal: 16, paddingVertical: 16 }}><Text style={{ color: "#ff7575", fontFamily: "Pretendard-Medium", fontSize: 16 }}>Delete</Text></Pressable>
         </View>}
       </View>
