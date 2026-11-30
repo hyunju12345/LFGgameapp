@@ -17,6 +17,7 @@ export function RecommendedProfile({ player }: { player: Player }) {
   const { demo, request, refresh } = useStore();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [matchExpanded, setMatchExpanded] = useState(false);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const match = Math.max(0, Math.min(100, player.match || 0));
   const [progress] = useState(() => new Animated.Value(0));
@@ -24,6 +25,7 @@ export function RecommendedProfile({ player }: { player: Player }) {
   const [displayMatch, setDisplayMatch] = useState(0);
   useFocusEffect(useCallback(() => {
     const listener = progress.addListener(({ value }) => setDisplayMatch(Math.round(value)));
+    setMatchExpanded(false);
     progress.setValue(0);
     shine.setValue(0);
     const animation = Animated.sequence([
@@ -52,16 +54,18 @@ export function RecommendedProfile({ player }: { player: Player }) {
           </View>
           <Text style={s.name}>{player.name}</Text>
         </View>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${match}% match. ${matchExpanded ? "Hide" : "Show"} match details`} accessibilityState={{ expanded: matchExpanded }} onPress={() => setMatchExpanded(value => !value)}>
         <LinearGradient colors={["#303030", "#715695"]} start={{ x: 0, y: 0 }} end={{ x: 1.1547, y: .31 }} style={s.compatibility}>
-          <View><Animated.Text style={[s.name, { color: progress.interpolate({ inputRange: [0, 50, 100], outputRange: ["#a9baff", "#d0a8ff", "#f1ceff"] }) }]}>{displayMatch}% Match</Animated.Text></View>
+          <View style={styles.spread}><Animated.Text style={[s.name, { color: progress.interpolate({ inputRange: [0, 50, 100], outputRange: ["#a9baff", "#d0a8ff", "#f1ceff"] }) }]}>{displayMatch}% Match</Animated.Text><Text accessible={false} style={{ color: "white", fontSize: 16 }}>{matchExpanded ? "⌃" : "⌄"}</Text></View>
           <View style={s.track} accessibilityRole="progressbar" accessibilityLabel="Player match" accessibilityValue={{ min: 0, max: 100, now: match }}><Animated.View style={[s.progress, { overflow: "hidden", width: progress.interpolate({ inputRange: [0, 100], outputRange: ["0%", "100%"] }) }]}><LinearGradient colors={["#aaacff", colors.brand]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
             <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: .55, backgroundColor: progress.interpolate({ inputRange: [0, 50, 100], outputRange: ["#758eff", "#b078ff", "#e8a8ff"] }) }]} />
             <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, width: "32%", left: shine.interpolate({ inputRange: [0, 1], outputRange: ["-32%", "100%"] }), opacity: shine.interpolate({ inputRange: [0, .15, .8, 1], outputRange: [0, .9, .9, 0] }) }}>
               <LinearGradient colors={["rgba(255,255,255,0)", "rgba(255,255,255,.85)", "rgba(255,255,255,0)"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
             </Animated.View>
           </Animated.View></View>
-          <MatchDetails player={player} />
+          {matchExpanded && <MatchDetails player={player} />}
         </LinearGradient>
+        </Pressable>
         <View style={s.actions}>
           <Pressable accessibilityRole="button" onPress={() => demo ? router.push({ pathname: "/preview-conversation", params: { id: player.id } }) : setError("Join a shared party to chat.")} style={[s.action, s.message]}><Text style={s.actionText}>Message</Text></Pressable>
           <Pressable accessibilityRole="button" disabled={busy || (player.friendStatus === "pending" && !player.incoming)} onPress={() => void add()} style={[s.action, { backgroundColor: colors.brand }]}><Text style={s.actionText}>{busy ? "…" : player.friendStatus === "pending" ? player.incoming ? "Accept" : "Requested" : "Add friend"}</Text></Pressable>
