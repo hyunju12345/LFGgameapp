@@ -20,7 +20,7 @@ export default function PartyDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, demo, request, refresh } = useStore();
   const previewParties = usePreviewParties();
-  const p = (demo ? [...previewParties, ...data.parties] : data.parties).find((p) => p.id === id);
+  const p = (demo ? previewParties : data.parties).find((p) => p.id === id);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   if (!p)

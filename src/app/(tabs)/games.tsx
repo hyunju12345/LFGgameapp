@@ -14,7 +14,7 @@ export default function Parties() {
   const { data, demo } = useStore();
   const previewParties = usePreviewParties();
   const [query, setQuery] = useState("");
-  const parties = demo ? previewParties : data.parties;
+  const parties = (demo ? previewParties : data.parties).filter(party => party.owner === data.user.id || party.invited || party.members.some(member => member.id === data.user.id));
   const filtered = parties.filter(party => `${party.name} ${gameById(party.game).name}`.toLowerCase().includes(query.trim().toLowerCase()));
   return <SafeAreaView edges={["top"]} style={styles.page}>
     <PreviewStatusBar />

@@ -39,6 +39,7 @@ export default function ConnectDiscord() {
         if (!remaining.length) await deletePreviewParty(party.id, data.user.id);
         else await savePreviewParty({ ...party, members: remaining, owner: owner ? remaining[0].id : party.owner, active: false });
       } else { await request(`/parties/${party.id}/leave`, "POST"); await refresh(); }
+      setConfirmLeave(false);
       router.replace("/games");
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
