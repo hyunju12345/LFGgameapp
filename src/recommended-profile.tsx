@@ -84,7 +84,7 @@ export function RecommendedProfile({ player }: { player: Player }) {
             <Image source={gameById(item.game).image} style={s.game} />
             <View style={{ gap: 8, flex: 1 }}><View style={{ gap: 4 }}><Text style={s.mode}>{item.mode}</Text><Text style={[s.caption, { opacity: .8 }]}>{item.date}</Text></View>
               <View style={[s.result, { backgroundColor: item.result === "Victory" ? "rgba(0,128,255,.5)" : "rgba(255,0,0,.5)" }]}><Text style={s.caption}>{item.result}</Text></View>
-            </View><DesignIcon name="editNext" size={24} />
+            </View>
           </View>) : <Empty title="No play history yet" detail="Game results will appear when play history is available." />}
         </View>
       </View>
