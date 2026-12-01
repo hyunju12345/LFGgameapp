@@ -46,7 +46,7 @@ export default function Home() {
   const friends = data.users.filter(p => p.friendStatus === "accepted" && p.online);
   const cards = demo && friends[2] ? [...friends, friends[2], friends[2]] : friends;
   const recommended = data.users.filter(p => p.friendStatus !== "accepted")
-    .sort((a, b) => (b.match ?? 0) - (a.match ?? 0)).slice(0, 3);
+    .sort((a, b) => (b.match ?? 0) - (a.match ?? 0)).slice(0, 5);
   const mine = data.parties.filter(p => p.members.some(m => m.id === data.user.id));
   async function add(id: string) {
     if (demo) { router.push("/auth"); return; }
