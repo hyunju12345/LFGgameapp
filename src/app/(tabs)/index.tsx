@@ -14,6 +14,9 @@ import { useGameLibrary } from "../../game-library";
 import { useNotifications } from "../../notifications";
 import { gameById } from "../../data";
 
+// Re-enable this section when game discovery returns to the home screen.
+const SHOW_HOME_GAMES = false;
+
 const homePhotos: Record<string, ImageSourcePropType> = {
   May: require("../../../assets/figma/8177c.png"), Jessica: require("../../../assets/figma/548c0.png"),
   Lemon: require("../../../assets/figma/0013e.png"), Alex: require("../../../assets/figma/47017.png"),
@@ -110,7 +113,7 @@ export default function Home() {
             </View>)}
           </View>
         </View>
-        <View style={home.section}>
+        {SHOW_HOME_GAMES && <View style={home.section}>
           <SectionHeading title="Pick a game to play" onPress={() => router.push("/games")} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 16 }}>
             {games.map((game, index) => {
@@ -124,7 +127,7 @@ export default function Home() {
               </Pressable>;
             })}
           </ScrollView>
-        </View>
+        </View>}
         {!demo && mine.length > 0 && <View style={home.section}>
           <SectionHeading title="Your parties" onPress={() => router.push("/games")} />
           {mine.map(p => <Pressable key={p.id} style={styles.card} onPress={() => router.push(`/party/${p.id}`)}><Text style={styles.label}>{p.name}</Text><Text style={styles.muted}>{gameById(p.game).name} · {p.members.length}/{p.capacity}</Text></Pressable>)}
