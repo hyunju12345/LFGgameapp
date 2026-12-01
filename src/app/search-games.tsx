@@ -1,11 +1,12 @@
+import { SearchField } from "../search-field";
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Asset } from "expo-asset";
 import { SvgUri } from "react-native-svg";
 import { router } from "expo-router";
 import { CatalogueGame, Game, registerGames, updateCatalogueGame } from "../data";
-import { DesignIcon, PreviewStatusBar } from "../figma-screens";
+import { PreviewStatusBar } from "../figma-screens";
 import { LibraryGameCard } from "../game-cards";
 import { useGameLibrary } from "../game-library";
 import { useStore } from "../store";
@@ -73,9 +74,7 @@ export default function SearchGames() {
     <PreviewStatusBar />
     <View style={s.header}><Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.canGoBack() ? router.back() : router.replace("/games")}><View style={{ transform: [{ rotate: "180deg" }] }}><SvgUri uri={Asset.fromModule(require("../../assets/figma/07a18.svg")).uri} width={36} height={36} /></View></Pressable><Text style={styles.title}>Games</Text></View>
     <View style={s.body}>
-      <View style={s.search}><DesignIcon name="search" size={16} />
-        <TextInput accessibilityLabel="Search Steam games" placeholder="Search" placeholderTextColor={colors.muted} value={query} onChangeText={changeQuery} autoCapitalize="none" autoCorrect={false} returnKeyType="search" style={s.input} />
-      </View>
+      <SearchField accessibilityLabel="Search Steam games" value={query} onChangeText={changeQuery} />
       <FlatList data={items} keyExtractor={game => game.id} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
         contentContainerStyle={{ gap: 24, paddingBottom: 104 }} onEndReached={() => void more()} onEndReachedThreshold={.5}
         renderItem={({ item }) => <LibraryGameCard game={item} selectable selected={(savedIds.has(item.id) && !removed.includes(item.id)) || selected.some(game => game.id === item.id)} disabled={saving}
@@ -91,8 +90,6 @@ export default function SearchGames() {
 const s = StyleSheet.create({
   header: { paddingTop: 24.8, paddingHorizontal: 24, flexDirection: "row", alignItems: "center", gap: 8 },
   body: { flex: 1, paddingHorizontal: 20, paddingTop: 24, gap: 32 },
-  search: { backgroundColor: colors.field, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 8, height: 27 },
-  input: { flex: 1, padding: 0, color: "white", fontFamily: "Pretendard-SemiBold", fontSize: 16, lineHeight: 19, outlineWidth: 0 },
   footer: { position: "absolute", left: 20, right: 20, bottom: 32 },
   button: { backgroundColor: colors.brand, height: 35, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   buttonText: { fontFamily: "Pretendard-Bold", fontSize: 16, lineHeight: 19, color: "white" },

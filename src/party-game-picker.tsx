@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, ScrollView, Text } from "react-native";
 import { CatalogueGame, Game, registerGames } from "./data";
 import { LibraryGameCard } from "./game-cards";
 import { useGameLibrary } from "./game-library";
 import { useStore } from "./store";
-import { Empty, ErrorText, Field, colors, styles } from "./ui";
-import { DesignIcon } from "./figma-screens";
+import { Empty, ErrorText, colors, styles } from "./ui";
+import { SearchField } from "./search-field";
 export function PartyGamePicker({ visible, onClose, onSelect }: { visible: boolean; onClose: () => void; onSelect: (game: Game) => void }) {
   const { games } = useGameLibrary();
   const { request } = useStore();
@@ -32,7 +32,7 @@ export function PartyGamePicker({ visible, onClose, onSelect }: { visible: boole
     <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: "rgba(0,0,0,.6)", justifyContent: "flex-end", alignItems: "center" }}>
       <Pressable accessibilityViewIsModal onPress={() => {}} style={{ width: "100%", maxWidth: 402, height: "82%", backgroundColor: colors.bg, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 24, gap: 24 }}>
         <Text style={styles.title}>Game to play</Text>
-        <View style={[styles.row, { backgroundColor: colors.field, borderRadius: 12, paddingHorizontal: 8, gap: 8 }]}><DesignIcon name="search" size={16} /><Field accessibilityLabel="Search games for your party" placeholder="Search" value={query} onChangeText={value => { setQuery(value); setResults([]); setError(""); }} style={{ flex: 1, backgroundColor: "transparent" }} /></View>
+        <SearchField accessibilityLabel="Search games for your party" value={query} onChangeText={value => { setQuery(value); setResults([]); setError(""); }} />
         <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 24, paddingBottom: 24 }}>
           {items.map(game => <LibraryGameCard key={game.id} game={game} onPress={() => { onSelect(game); onClose(); }} />)}
           {loading && <ActivityIndicator color={colors.brand} />}
