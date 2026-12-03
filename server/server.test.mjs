@@ -199,13 +199,16 @@ test("two real accounts: friendship, private data, party capacity, chat, persist
   const editable = await req("/parties", at, "POST", { name: "Editable party", game: "lol", mode: "ARAM", tags: ["Chill"], capacity: 3, is_open: false, invitees: [b.data.user.id, c.data.user.id] });
   const editableId = editable.data.id;
   await req(`/parties/${editableId}/join`, bt, "POST");
-  const update = { discord_url: "https://discord.com/channels/123/456", name: "Updated squad", game: "valorant", mode: "Unrated", tags: ["For fun"], capacity: 3, is_open: false };
+  const update = { preferences: { goal: "competitive", microphone: "required", rounds: 3 }, discord_url: "https://discord.com/channels/123/456", name: "Updated squad", game: "valorant", mode: "Unrated", tags: ["For fun"], capacity: 3, is_open: false };
   assert.equal((await req(`/parties/${editableId}`, bt, "PATCH", update)).status, 403);
   assert.equal((await req(`/parties/${editableId}`, at, "PATCH", { ...update, capacity: 1 })).status, 400);
   assert.equal((await req(`/parties/${editableId}`, at, "PATCH", { ...update, capacity: 2 })).status, 400);
   const edited = await req(`/parties/${editableId}`, at, "PATCH", update);
   assert.equal(edited.status, 200);
   assert.equal(edited.data.name, "Updated squad");
+  assert.deepEqual(edited.data.preferences, update.preferences);
+  assert.deepEqual((await req("/bootstrap", bt)).data.parties.find(p => p.id === editableId).preferences, update.preferences);
+  assert.equal((await req(`/parties/${editableId}`, at, "PATCH", { ...update, preferences: { ...update.preferences, rounds: 0 } })).status, 400);
   assert.equal(edited.data.discord_url, update.discord_url);
   assert.equal((await req("/bootstrap", bt)).data.parties.find(p => p.id === editableId).discord_url, update.discord_url);
   assert.equal((await req(`/parties/${editableId}`, at, "PATCH", { ...update, discord_url: "https://example.com/invite" })).status, 400);

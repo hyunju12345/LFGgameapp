@@ -17,9 +17,12 @@ import { useResolvedGame } from "../game-library";
 import { useStore } from "../store";
 import { Avatar, ErrorText, Field, GameBanner, colors, styles } from "../ui";
 
+import { PartyPreferencesForm } from "../party-preferences-form";
+import { normalizePartyPreferences } from "../party-preferences";
+
 const playstyleOptions = [
-  "Chill", "For fun", "Voice chat", "Competitive", "Every night",
-  "Beginner friendly", "No mic", "Ranked", "Casual", "Co-op",
+  "Chill", "For fun", "Every night",
+  "Beginner friendly", "Co-op",
   "Learning", "Practice", "Questing", "Achievement hunting",
   "Quick session", "Long session", "Weekends", "Teamwork", "No pressure", "Adults only",
 ];
@@ -53,7 +56,8 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
   const [discordLink, setDiscordLink] = useState(existingParty?.discord_url || "");
   const [capacity, setCapacity] = useState(existingParty?.capacity || 5);
   const [open, setOpen] = useState(existingParty?.is_open || false);
-  const [tags, setTags] = useState(existingParty?.tags || ["Chill", "For fun", "Voice chat"]);
+  const [preferences, setPreferences] = useState(() => normalizePartyPreferences(existingParty?.preferences));
+  const [tags, setTags] = useState((existingParty?.tags || ["Chill", "For fun"]).filter(tag => !["Voice chat", "No mic", "Competitive", "Ranked", "Casual"].includes(tag)));
   const [menu, setMenu] = useState<"map" | "invite" | "remove-spot" | "tags" | null>(null);
   const [error, setError] = useState("");
   const [cancelledInvites, setCancelledInvites] = useState<string[]>([]);
@@ -109,12 +113,13 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
     if (busy) return;
     if (name.trim().length < 2) { setError("Enter a party name with at least 2 characters."); return; }
     if (!selectedGame) { setError("Choose a game to play."); return; }
+    try { normalizePartyPreferences(preferences); } catch (e) { setError((e as Error).message); return; }
     let discordUrl: string;
     try { discordUrl = normalizeDiscordLink(discordLink); } catch (e) { setError((e as Error).message); return; }
     if (demo) {
       setBusy(true); setError("");
       try {
-        const party: Party = { discord_url: discordUrl, id: existingParty?.id || newPartyId, owner: data.user.id, name: name.trim(), game: game.id, gameInfo: { id: game.id, name: game.name, modes: game.modes, steamId: game.steamId, imageUrl: typeof game.image === "object" && "uri" in game.image ? game.image.uri : undefined }, mode, tags, capacity, is_open: open, active: existingParty?.active ?? true, status: existingParty?.status || "Ready to play", members: [...(existingParty?.members || baseMembers.map(member => ({ id: member.id === "me" ? data.user.id : member.id, name: member.id === "me" ? data.user.name : member.name, game: game.id, style: "Chill", rank: "Casual", online: true })))], pendingPlayers: [...pendingPlayers, ...invited], pendingInvites: pendingInvites + invited.length };
+        const party: Party = { preferences, discord_url: discordUrl, id: existingParty?.id || newPartyId, owner: data.user.id, name: name.trim(), game: game.id, gameInfo: { id: game.id, name: game.name, modes: game.modes, steamId: game.steamId, imageUrl: typeof game.image === "object" && "uri" in game.image ? game.image.uri : undefined }, mode, tags, capacity, is_open: open, active: existingParty?.active ?? true, status: existingParty?.status || "Ready to play", members: [...(existingParty?.members || baseMembers.map(member => ({ id: member.id === "me" ? data.user.id : member.id, name: member.id === "me" ? data.user.name : member.name, game: game.id, style: "Chill", rank: "Casual", online: true })))], pendingPlayers: [...pendingPlayers, ...invited], pendingInvites: pendingInvites + invited.length };
         await savePreviewParty({ ...party, members: [...new Map(party.members.map(member => [member.id, member])).values()] });
         clearInviteDraft(draft);
         router.replace({ pathname: "/connect-discord", params: { id: party.id, notice: existingParty ? "updated" : "created" } });
@@ -125,7 +130,7 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
     setBusy(true); setError("");
     try {
       const party = await request<Party>(existingParty ? `/parties/${existingParty.id}` : "/parties", existingParty ? "PATCH" : "POST", {
-        cancel_invitees: cancelledInvites, discord_url: discordUrl, name, game: game.id, mode, tags, capacity, is_open: open, invitees: invited.map(player => player.id),
+        preferences, cancel_invitees: cancelledInvites, discord_url: discordUrl, name, game: game.id, mode, tags, capacity, is_open: open, invitees: invited.map(player => player.id),
       });
       clearInviteDraft(draft);
       await refresh();
@@ -203,7 +208,8 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
             </Pressable>
           </View>
           <View style={s.section}>
-            <Text style={s.label}>Party’s playstyle</Text>
+            <PartyPreferencesForm value={preferences} onChange={setPreferences} />
+            <Text style={s.label}>Extra playstyle tags</Text>
             <View style={s.tags}>
               {tags.map(tag => <Pressable key={tag} accessibilityRole="button" accessibilityLabel={`Remove ${tag}`} onPress={() => setTags(values => values.filter(value => value !== tag))} style={s.tag}><Text style={s.tagText}>{tag}</Text></Pressable>)}
               <Pressable accessibilityRole="button" accessibilityLabel="Add playstyle" onPress={() => { setTagError(""); setMenu("tags"); }} style={s.tag}><Text style={s.tagText}>+</Text></Pressable>

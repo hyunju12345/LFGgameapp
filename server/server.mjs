@@ -1,3 +1,4 @@
+import { normalizePartyPreferences } from "../src/party-preferences.ts";
 import http from "node:http";
 import { normalizeDiscordLink } from "../src/discord-link.ts";
 import { searchSteam, steamGame } from "./steam.mjs";
@@ -81,8 +82,10 @@ const profile = (u) => ({
 });
 const member = (party, user) =>
   one("SELECT 1 FROM members WHERE party_id=? AND user_id=?", party, user);
+if (!all("PRAGMA table_info(parties)").some(column => column.name === "preferences")) db.exec("ALTER TABLE parties ADD COLUMN preferences TEXT");
 const partyView = (p) => ({
   ...p,
+  preferences: p.preferences ? JSON.parse(p.preferences) : undefined,
   pendingPlayers: all("SELECT u.* FROM users u JOIN party_invites i ON i.user_id=u.id WHERE i.party_id=?", p.id).map(profile),
   pendingInvites: one("SELECT count(*) AS n FROM party_invites WHERE party_id=?", p.id).n,
   tags: JSON.parse(p.tags),
@@ -348,6 +351,8 @@ async function dispatch(req, b, url) {
     if (!Array.isArray(invitees) || invitees.length > b.capacity - 1 || invitees.some(id => typeof id !== "string" || id === u.id || !one("SELECT 1 FROM users WHERE id=?", id)) || new Set(invitees).size !== invitees.length) fail(400, "Choose valid players within your party size.");
     let discordUrl;
     try { discordUrl = normalizeDiscordLink(b.discord_url); } catch (e) { fail(400, e.message); }
+    let preferences;
+    try { preferences = normalizePartyPreferences(b.preferences); } catch (e) { fail(400, e.message); }
     const id = randomUUID();
     transaction(() => {
       run(
@@ -361,7 +366,7 @@ async function dispatch(req, b, url) {
         b.capacity,
         b.is_open ? 1 : 0,
       );
-      run("UPDATE parties SET discord_url=? WHERE id=?", discordUrl, id);
+      run("UPDATE parties SET discord_url=?,preferences=? WHERE id=?", discordUrl, JSON.stringify(preferences), id);
       run("INSERT INTO members VALUES(?,?)", id, u.id);
       run("INSERT OR REPLACE INTO current_parties VALUES(?,?)", u.id, id);
       invitees.forEach(userId => run("INSERT INTO party_invites VALUES(?,?)", id, userId));
@@ -381,6 +386,8 @@ async function dispatch(req, b, url) {
       if (p.owner !== u.id) fail(403, "Only the party owner can edit this party.");
       let discordUrl;
       try { discordUrl = normalizeDiscordLink(b.discord_url ?? p.discord_url); } catch (e) { fail(400, e.message); }
+      let preferences;
+      try { preferences = normalizePartyPreferences(b.preferences ?? (p.preferences ? JSON.parse(p.preferences) : undefined)); } catch (e) { fail(400, e.message); }
       const name = text(b.name, 2, 50, "Party name");
       if (!games.has(b.game) && !one("SELECT 1 FROM game_catalog WHERE id=?", b.game)) fail(400, "Choose a game from your library.");
       const mode = text(b.mode, 2, 50, "Game mode");
@@ -395,7 +402,7 @@ async function dispatch(req, b, url) {
       if (pending.size > b.capacity - size) fail(400, "Keep enough spots for invited players.");
       transaction(() => {
         cancelled.forEach(id => run("DELETE FROM party_invites WHERE party_id=? AND user_id=?", p.id, id));
-        run("UPDATE parties SET discord_url=? WHERE id=?", discordUrl, p.id);
+        run("UPDATE parties SET discord_url=?,preferences=? WHERE id=?", discordUrl, JSON.stringify(preferences), p.id);
         run("UPDATE parties SET name=?,game=?,mode=?,tags=?,capacity=?,is_open=? WHERE id=?", name, b.game, mode, JSON.stringify(b.tags), b.capacity, b.is_open ? 1 : 0, p.id);
         invitees.filter(id => !member(p.id, id)).forEach(id => run("INSERT OR IGNORE INTO party_invites VALUES(?,?)", p.id, id));
       });

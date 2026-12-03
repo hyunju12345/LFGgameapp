@@ -6,6 +6,7 @@ import { deletePreviewParty, savePreviewParty, usePreviewParties } from "../part
 import { TeamPartyOptions } from "../team-party-options";
 import { normalizeDiscordLink } from "../discord-link";
 import { Avatar, Button, Empty, ErrorText, GameBanner, Screen, colors, styles } from "../ui";
+import { goalLabels, microphoneLabels } from "../party-preferences";
 export default function ConnectDiscord() {
   const { id, notice } = useLocalSearchParams<{ id: string; notice?: string }>();
   const { data, demo, request, refresh } = useStore();
@@ -59,6 +60,7 @@ export default function ConnectDiscord() {
       {(notice === "created" || notice === "updated") && <Text accessibilityLiveRegion="polite" style={styles.muted}>{notice === "created" ? "Party created. Your squad is ready to get started." : "Changes saved."}</Text>}
       <View style={styles.spread}><Text style={[styles.title, { flex: 1 }]}>{party.name}</Text><TeamPartyOptions party={party} onDeleted={() => router.replace("/games")} /></View>
       <GameBanner game={party.game} subtitle={party.mode} />
+      {party.preferences && <View style={styles.card}><Text style={styles.label}>Party Preferences</Text><Text style={styles.text}>{goalLabels[party.preferences.goal]} · {microphoneLabels[party.preferences.microphone]}</Text><Text style={styles.muted}>{party.preferences.rounds === null ? "Flexible session" : `${party.preferences.rounds} planned round${party.preferences.rounds === 1 ? "" : "s"}`}</Text></View>}
       <View style={{ gap: 8 }}><Text style={styles.label}>Party members · {party.members.length}/{party.capacity}</Text><Text accessibilityLiveRegion="polite" style={styles.muted}>{party.members.length} joined · {pending} awaiting acceptance · {Math.max(0, party.capacity - party.members.length - pending)} open spots</Text></View>
       <View style={[styles.row, { flexWrap: "wrap", gap: 16 }]}>{party.members.map(member => <View key={member.id} style={{ alignItems: "center", gap: 8 }}><Avatar name={member.name} /><Text style={styles.muted}>{member.name}</Text></View>)}</View>
       <View style={styles.card}>
