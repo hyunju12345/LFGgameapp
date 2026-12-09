@@ -13,7 +13,7 @@ import { normalizeDiscordLink } from "../discord-link";
 import { Avatar, Button, Empty, ErrorText, GameBanner, Screen, colors, styles } from "../ui";
 import { goalLabels, microphoneLabels } from "../party-preferences";
 export default function ConnectDiscord() {
-  const { id, notice } = useLocalSearchParams<{ id: string; notice?: string }>();
+  const { id, notice, fromHome } = useLocalSearchParams<{ id: string; notice?: string; fromHome?: string }>();
   const { data, demo, request, refresh } = useStore();
   const previews = usePreviewParties();
   const party = (demo ? previews : data.parties).find(p => p.id === id);
@@ -58,7 +58,7 @@ export default function ConnectDiscord() {
         else await savePreviewParty({ ...party, members: remaining, owner: owner ? remaining[0].id : party.owner, active: false });
       } else { await request(`/parties/${party.id}/leave`, "POST"); await refresh(); }
       setConfirmLeave(false);
-      router.replace("/games");
+      router.replace(fromHome ? "/" : "/games");
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   }
@@ -74,10 +74,10 @@ export default function ConnectDiscord() {
     } catch { setError("Couldn’t open Discord. Ask the owner to check the invite link and try again."); }
     finally { setBusy(false); }
   }
-  return <Screen title="Party" onBack={() => router.replace("/games")}>
-    {!party ? <><Empty title="Party unavailable" detail="This party may have closed. Choose another party." /><Button title="View parties" onPress={() => router.replace("/games")} /></> : <>
+  return <Screen title="Party" onBack={() => router.replace(fromHome ? "/" : "/games")}>
+    {!party ? <><Empty title="Party unavailable" detail="This party may have closed. Choose another party." /><Button title="View parties" onPress={() => router.replace(fromHome ? "/" : "/games")} /></> : <>
       {(notice === "created" || notice === "updated") && <Text accessibilityLiveRegion="polite" style={styles.muted}>{notice === "created" ? "Party created. Your squad is ready to get started." : "Changes saved."}</Text>}
-      <View style={styles.spread}><Text style={[styles.title, { flex: 1 }]}>{party.name}</Text><TeamPartyOptions party={party} onDeleted={() => router.replace("/games")} /></View>
+      <View style={styles.spread}><Text style={[styles.title, { flex: 1 }]}>{party.name}</Text><TeamPartyOptions party={party} fromHome={!!fromHome} onDeleted={() => router.replace(fromHome ? "/" : "/games")} /></View>
       <GameBanner game={party.game} subtitle={party.mode} />
       {party.preferences && <View style={styles.card}><Text style={styles.label}>Party Preferences</Text><Text style={styles.text}>{goalLabels[party.preferences.goal]} · {microphoneLabels[party.preferences.microphone]}</Text><Text style={styles.muted}>{party.preferences.rounds === null ? "Flexible session" : `${party.preferences.rounds} planned round${party.preferences.rounds === 1 ? "" : "s"}`}</Text></View>}
       <View style={{ gap: 8 }}><Text style={[styles.label, styles.cardTextInset]}>Party members · {party.members.length}/{party.capacity}</Text><Text accessibilityLiveRegion="polite" style={[styles.muted, styles.cardTextInset]}>{party.members.length} joined · {pending} awaiting acceptance · {Math.max(0, party.capacity - party.members.length - pending)} open spots</Text></View>
@@ -85,14 +85,14 @@ export default function ConnectDiscord() {
       <View style={styles.card}>
         <Text style={styles.label}>Discord channel</Text>
         <Text style={styles.text}>{!party.discord_url ? owner ? "Add your server invite or channel link so your party can meet on Discord." : "The owner hasn’t connected a channel yet. You can stay in the party while they add one." : joined ? "Your party’s channel is ready. Continue to Discord to chat and use voice." : "Join the party to open its Discord channel."}</Text>
-        {joined ? party.discord_url ? <Button title="Connect to Discord" busy={busy} onPress={() => void connect()} /> : owner ? <Button title="Add Discord link" onPress={() => router.push(`/party/${party.id}`)} /> : <Button title="Waiting for Discord link" disabled onPress={() => {}} /> : <>
+        {joined ? party.discord_url ? <Button title="Connect to Discord" busy={busy} onPress={() => void connect()} /> : owner ? <Button title="Add Discord link" onPress={() => router.push({ pathname: "/party/[id]", params: { id: party.id, ...(fromHome ? { fromHome: "1" } : {}) } })} /> : <Button title="Waiting for Discord link" disabled onPress={() => {}} /> : <>
           <Text style={styles.muted}>{full ? "This party is full. Choose another party." : reserved ? "The remaining spots are reserved for invited players." : privateParty ? "This party is private. Ask the owner for an invitation." : party.invited ? "You’re invited. Accept to join this party." : "There’s room for you. Join to meet your teammates."}</Text>
           <Button title={full ? "Party full" : reserved ? "Spots reserved" : privateParty ? "Invitation required" : party.invited ? "Accept invitation" : "Join party"} disabled={!canJoin} busy={busy} onPress={() => void join()} />
         </>}
       </View>
       {memberPlayer && <PartyMemberSheet key={`${memberPlayer.id}:${party.game}`} name={memberPlayer.name} game={party.game} detail={party.memberDetails?.game === party.game ? party.memberDetails.players[memberPlayer.id] : undefined} onClose={() => setMemberPlayer(null)} onSave={joined && (owner || memberPlayer.id === data.user.id) ? saveMemberDetail : undefined} />}
       <ErrorText message={error} />
-      {!joined && !canJoin && <Button secondary title="Find another party" onPress={() => router.replace("/games")} />}
+      {!joined && !canJoin && <Button secondary title="Find another party" onPress={() => router.replace(fromHome ? "/" : "/games")} />}
       {joined && <Pressable accessibilityRole="button" accessibilityLabel="Leave party" onPress={() => { setError(""); setConfirmLeave(true); }} style={s.leaveLink}><Text style={s.leaveLinkText}>Leave party</Text></Pressable>}
       <Modal visible={confirmLeave && !!joined} transparent animationType="fade" onRequestClose={() => { if (!busy) setConfirmLeave(false); }}>
         <View style={s.overlay}>

@@ -18,7 +18,7 @@ const friendPhotos: Record<string, React.ComponentProps<typeof Avatar>["source"]
   May: require("../../assets/figma/unified-invite/may.png"), Jessica: require("../../assets/figma/unified-invite/jessica.png"), Lemon: require("../../assets/figma/unified-invite/lemon.png"),
 };
 export default function Players() {
-  const { game: selectedGame, draft = "", limit = "4", excluded } = useLocalSearchParams<{ game?: string; draft?: string; limit?: string; excluded?: string }>();
+  const { game: selectedGame, draft = "", limit = "4", excluded, fromHome } = useLocalSearchParams<{ game?: string; draft?: string; limit?: string; excluded?: string; fromHome?: string }>();
   const { data, demo } = useStore();
   const suggestions = useRecommendations(selectedGame || undefined);
   const hasGame = !draft || !!selectedGame;
@@ -30,16 +30,16 @@ export default function Players() {
   const players = eligibleInvitePlayers(candidates, data.user.id, blocked).filter(player => player.friendStatus !== "accepted");
   const isSelected = (player: Player) => invited.some(item => item.id === player.id);
   function toggle(player: Player) {
-    if (!draft) { router.push({ pathname: "/create-party", params: { game: hasGame ? suggestions.game : "", invitee: player.id } }); return; }
+    if (!draft) { router.push({ pathname: "/create-party", params: { game: hasGame ? suggestions.game : "", invitee: player.id, ...(fromHome ? { fromHome: "1" } : {}) } }); return; }
     if (isSelected(player)) removeDraftInvitee(draft, player.id);
     else addDraftInvitee(draft, player, capacity);
   }
   function profile(player: Player) {
-    router.push({ pathname: "/friends/[id]", params: { id: player.id, ...(hasGame ? { game: suggestions.game } : {}), fromInvite: "1" } });
+    router.push({ pathname: "/friends/[id]", params: { id: player.id, ...(hasGame ? { game: suggestions.game } : {}), fromInvite: "1", ...(fromHome ? { fromHome: "1" } : {}) } });
   }
   return <SafeAreaView edges={["top", "bottom"]} style={styles.page}>
     <PreviewStatusBar />
-    <View style={s.header}><Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.canGoBack() ? router.back() : router.replace("/games")}><View style={{ transform: [{ rotate: "180deg" }] }}><SvgUri uri={back} width={36} height={36} /></View></Pressable><Text style={[styles.title, { flex: 1 }]}>Recommended teammates</Text></View>
+    <View style={s.header}><Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => fromHome ? router.replace("/") : router.canGoBack() ? router.back() : router.replace("/games")}><View style={{ transform: [{ rotate: "180deg" }] }}><SvgUri uri={back} width={36} height={36} /></View></Pressable><Text style={[styles.title, { flex: 1 }]}>Recommended teammates</Text></View>
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content}>
       <View style={s.section}>
         <View style={[styles.row, styles.cardTextInset, { gap: 4 }]}><Text style={s.sectionTitle}>Online Friends</Text><Text style={[s.sectionTitle, { color: colors.muted }]}>{friends.length}</Text></View>

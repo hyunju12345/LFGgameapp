@@ -51,7 +51,7 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
   const [memberDetails, setMemberDetails] = useState(existingParty?.memberDetails);
   const [profilePlayer, setProfilePlayer] = useState<Player | null>(null);
   const [popover, setPopover] = useState({ left: 20, top: 300 });
-  const params = useLocalSearchParams<{ game: string; invitee?: string }>();
+  const params = useLocalSearchParams<{ game: string; invitee?: string; fromHome?: string }>();
   const [selectedGame, setSelectedGame] = useState(existingParty?.game || params.game || "");
   const [gamePicker, setGamePicker] = useState(false);
   const { game, error: gameError } = useResolvedGame(selectedGame);
@@ -139,7 +139,7 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
         const party: Party = { memberDetails: gameDetails, preferences, discord_url: discordUrl, id: existingParty?.id || newPartyId, owner: data.user.id, name: name.trim(), game: game.id, gameInfo: { id: game.id, name: game.name, modes: game.modes, steamId: game.steamId, imageUrl: typeof game.image === "object" && "uri" in game.image ? game.image.uri : undefined }, mode, tags, capacity, is_open: open, active: existingParty?.active ?? true, status: existingParty?.status || "Ready to play", members: [...(existingParty?.members || baseMembers.map(member => ({ id: member.id === "me" ? data.user.id : member.id, name: member.id === "me" ? data.user.name : member.name, game: game.id, style: "Chill", rank: "Casual", online: true })))], pendingPlayers: [...pendingPlayers, ...invited], pendingInvites: pendingInvites + invited.length };
         await savePreviewParty({ ...party, members: [...new Map(party.members.map(member => [member.id, member])).values()] });
         clearInviteDraft(draft);
-        router.replace({ pathname: "/connect-discord", params: { id: party.id, notice: existingParty ? "updated" : "created" } });
+        router.replace({ pathname: "/connect-discord", params: { id: party.id, notice: existingParty ? "updated" : "created", ...(params.fromHome ? { fromHome: "1" } : {}) } });
       } catch (e) { setError((e as Error).message); }
       finally { setBusy(false); }
       return;
@@ -151,7 +151,7 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
       });
       clearInviteDraft(draft);
       await refresh();
-      router.replace({ pathname: "/connect-discord", params: { id: party.id, notice: existingParty ? "updated" : "created" } });
+      router.replace({ pathname: "/connect-discord", params: { id: party.id, notice: existingParty ? "updated" : "created", ...(params.fromHome ? { fromHome: "1" } : {}) } });
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   }
@@ -162,14 +162,14 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
       else { await request(`/parties/${existingParty.id}`, "DELETE"); await refresh(); }
     }
     clearInviteDraft(draft);
-    router.replace("/games");
+    router.replace(params.fromHome ? "/" : "/games");
   }
 
   return (
     <SafeAreaView edges={["top", "bottom"]} style={styles.page}>
       <PreviewStatusBar />
       <View style={s.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => existingParty ? router.replace({ pathname: "/connect-discord", params: { id: existingParty.id } }) : router.replace("/games")} style={s.back}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => params.fromHome ? router.replace("/") : existingParty ? router.replace({ pathname: "/connect-discord", params: { id: existingParty.id } }) : router.replace(params.fromHome ? "/" : "/games")} style={s.back}>
           <View style={{ transform: [{ rotate: "180deg" }] }}><SvgUri uri={chevron} width={36} height={36} /></View>
         </Pressable>
         <Text style={[styles.title, { flex: 1 }]}>{existingParty ? "Edit party" : "Make party"}</Text>
@@ -218,13 +218,13 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
             <Field accessibilityLabel="Discord invite or channel link" placeholder="https://discord.gg/your-invite" value={discordLink} onChangeText={setDiscordLink} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
             <Text style={[styles.muted, styles.cardTextInset]}>Paste this party’s Discord invite or channel link. Channel links require members to already have server access.</Text>
           </View>
-          <View style={s.section}>
+          {selectedGame && <View style={s.section}>
             <Text style={s.label}>Game map</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Choose game map" onPress={() => setMenu("map")} style={s.map}>
               <View style={{ flex: 1, gap: 4 }}><Text style={s.mapName}>{mode}</Text><Text style={s.description}>{modeDetails[mode] || game.name}</Text></View>
               <SvgUri uri={dropdown} width={24} height={24} />
             </Pressable>
-          </View>
+          </View>}
           <View style={s.section}>
             <PartyPreferencesForm value={preferences} onChange={setPreferences} />
             <Text style={s.label}>Extra playstyle tags</Text>

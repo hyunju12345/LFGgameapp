@@ -10,7 +10,7 @@ import { TeamPartyOptions } from "./team-party-options";
 import { useStore } from "./store";
 import { Party, gameById } from "./data";
 const faces = [require("../assets/figma/a6ea2.png"), require("../assets/figma/08dd4.png"), require("../assets/figma/dfbf2.png"), require("../assets/figma/05e26.png")];
-export function ActivePartyCard({ party, demo = false, compact = false }: { party?: Party; demo?: boolean; compact?: boolean }) {
+export function ActivePartyCard({ party, demo = false, compact = false, fromHome = false }: { party?: Party; demo?: boolean; compact?: boolean; fromHome?: boolean }) {
   const { data } = useStore();
   if (!party) return null;
   const owner = party.owner === data.user.id;
@@ -19,7 +19,7 @@ export function ActivePartyCard({ party, demo = false, compact = false }: { part
   const name = party?.name || "Team Korea";
   const exampleFaces = !demo ? null : !party || party.id === "team-korea" ? faces : party.id === "team-parsons" ? [faces[1], faces[0], require("../assets/figma/97223.png")] : party.id.startsWith("toad-lover") ? [faces[3], faces[1], faces[0], require("../assets/figma/97223.png")] : null;
   return <View style={{ position: "relative" }}><Pressable accessibilityRole="button" accessibilityLabel={`Open ${name}`}
-    onPress={() => router.push({ pathname: "/connect-discord", params: { id: party?.id || "team-korea" } })} style={[s.card, compact && { minHeight: 120 }]}>
+    onPress={() => router.push({ pathname: "/connect-discord", params: { id: party?.id || "team-korea", ...(fromHome ? { fromHome: "1" } : {}) } })} style={[s.card, compact && { minHeight: 120 }]}>
     <Image source={party?.game === "mario-kart" ? require("../assets/figma/b14d6.png") : game.image} style={s.background} resizeMode="cover" />
     <LinearGradient colors={[isActive ? colors.brand : "black", "rgba(0,0,0,.3)"]} start={{ x: 0, y: .5 }} end={{ x: 1, y: .5 }} style={StyleSheet.absoluteFill} />
     <View style={{ flex: 1, gap: 16, paddingRight: owner ? 28 : 0 }}>
@@ -33,7 +33,7 @@ export function ActivePartyCard({ party, demo = false, compact = false }: { part
       </View>
     </View>
     <DesignIcon name="editNext" size={24} />
-  </Pressable>{owner && <View style={{ position: "absolute", right: 8, top: 8 }}><TeamPartyOptions party={party} /></View>}</View>;
+  </Pressable>{owner && <View style={{ position: "absolute", right: 8, top: 8 }}><TeamPartyOptions party={party} fromHome={fromHome} /></View>}</View>;
 }
 const s = StyleSheet.create({
   card: { borderWidth: 1, borderColor: "black", borderRadius: 8, padding: 12, overflow: "hidden", flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 138 },

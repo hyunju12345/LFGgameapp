@@ -13,7 +13,7 @@ import { useStore } from "../../../store";
 import { Empty, ErrorText, Tags, colors, styles } from "../../../ui";
 
 export default function FriendProfile() {
-  const { id, game: selectedGame, fromInvite } = useLocalSearchParams<{ id: string; game?: string; fromInvite?: string }>();
+  const { id, game: selectedGame, fromInvite, fromHome } = useLocalSearchParams<{ id: string; game?: string; fromInvite?: string; fromHome?: string }>();
   const { data, demo } = useStore();
   const suggestions = useRecommendations(selectedGame);
   const [info, setInfo] = useState("");
@@ -26,11 +26,11 @@ export default function FriendProfile() {
   const game = gameById(party?.game ?? player?.game);
   const isMay = demo && player?.name === "May";
 
-  if (player && player.friendStatus !== "accepted" && id !== "lia") return <RecommendedProfile player={suggestions.forPlayer(player) || { ...player, match: undefined, compatibility: undefined, reason: undefined }} onBack={fromInvite ? () => router.back() : undefined} />;
+  if (player && player.friendStatus !== "accepted" && id !== "lia") return <RecommendedProfile player={suggestions.forPlayer(player) || { ...player, match: undefined, compatibility: undefined, reason: undefined }} onBack={fromHome ? () => router.replace("/") : fromInvite ? () => router.back() : undefined} />;
   return (
     <SafeAreaView edges={["top", "bottom"]} style={styles.page}>
       <PreviewStatusBar />
-      <DesignHeader onBack={() => fromInvite ? router.back() : router.replace("/friends")} title={player?.name ?? "Friend"} action={player && (
+      <DesignHeader onBack={() => fromHome ? router.replace("/") : fromInvite ? router.back() : router.replace("/friends")} title={player?.name ?? "Friend"} action={player && (
         <Pressable accessibilityRole="button" accessibilityLabel="Profile options" onPress={() => setInfo(info ? "" : "Player profile")} hitSlop={8}>
           <DesignIcon name="more" />
         </Pressable>
@@ -42,7 +42,7 @@ export default function FriendProfile() {
               <Portrait name={player.name} source={isMay ? portraits.May : friendPhotos[player.name]} online={player.online && (!demo || player.name !== "Lemon")} />
               <Text style={design.identityName}>{player.name}</Text>
               <Pressable accessibilityRole="button" style={[design.pill, { backgroundColor: "transparent", borderColor: "white", borderWidth: 1 }]} onPress={() => {
-                router.push(shared && party ? { pathname: "/connect-discord", params: { id: party.id } } : "/games");
+                router.push(shared && party ? { pathname: "/connect-discord", params: { id: party.id, ...(fromHome ? { fromHome: "1" } : {}) } } : "/games");
               }}><Text style={design.pillText}>Discord</Text></Pressable>
             </View>
             <DiscordProfileLink name={player.name} link={player.discord_url} />
@@ -59,7 +59,7 @@ export default function FriendProfile() {
                       <Text style={[design.badge, { alignSelf: "flex-start", color: colors.brand, backgroundColor: "#624b7a" }]}>{party.is_open ? "Open party" : "Private party"}</Text>
                     </View>
                   </View>
-                  <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/connect-discord", params: { id: party.id } })} style={{ backgroundColor: colors.brand, borderRadius: 15, alignItems: "center", paddingVertical: 6, marginTop: 10 }}>
+                  <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/connect-discord", params: { id: party.id, ...(fromHome ? { fromHome: "1" } : {}) } })} style={{ backgroundColor: colors.brand, borderRadius: 15, alignItems: "center", paddingVertical: 6, marginTop: 10 }}>
                     <Text style={[styles.link, { color: "white" }]}>{shared ? "View party" : "Join"}</Text>
                   </Pressable>
                 </View>

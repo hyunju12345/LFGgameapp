@@ -54,7 +54,7 @@ const s = StyleSheet.create({
   match: { color: colors.brand, fontFamily: "Pretendard-Bold", fontSize: 12, lineHeight: 14 },
   reason: { color: "#959595", fontFamily: "Pretendard-Medium", fontSize: 12, lineHeight: 14 },
   add: { minHeight: 48, minWidth: 48, justifyContent: "center", backgroundColor: colors.brand, padding: 8, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 4 },
-  addText: { color: "#191919", fontFamily: "Pretendard-Bold", fontSize: 12, lineHeight: 14 },
+  addText: { color: "white", fontFamily: "Pretendard-Bold", fontSize: 12, lineHeight: 14 },
   overlay: { flex: 1, backgroundColor: "rgba(255,255,255,.2)", alignItems: "center", justifyContent: "center", paddingHorizontal: 32 },
   picker: { width: "100%", maxWidth: 402, height: "66%", maxHeight: 650, borderRadius: 16, backgroundColor: colors.card, overflow: "hidden" },
 });

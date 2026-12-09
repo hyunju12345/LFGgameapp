@@ -76,7 +76,7 @@ export default function Home() {
         <View style={home.divider}><SvgUri uri={Asset.fromModule(divider).uri} width={1} height={370} style={{ position: "absolute", left: 184.5, top: -185, transform: [{ rotate: "90deg" }] }} /></View>
       </View>
       <View style={home.main}>
-        <ActivePartyCard party={demo ? previewParties.find(p => p.active && p.members.some(member => member.id === data.user.id)) : mine.find(p => p.id === data.currentPartyId) || mine[0]} demo={demo} />
+        <ActivePartyCard party={demo ? previewParties.find(p => p.active && p.members.some(member => member.id === data.user.id)) : mine.find(p => p.id === data.currentPartyId) || mine[0]} demo={demo} fromHome />
         {loading && <ActivityIndicator color={colors.brand} />}
         {Boolean(error) && <Pressable onPress={() => void refresh()}><ErrorText message={error + " Tap to retry."} /></Pressable>}
         <View style={home.section}>
@@ -86,7 +86,7 @@ export default function Home() {
               {cards.map((friend, index) => {
                 const party = friendPartyFor(availableParties, friend.id);
                 return <Pressable key={`${friend.id}-${index}`} accessibilityRole="button" accessibilityLabel={`${party ? "View party" : "View profile"}: ${friend.name}`}
-                  onPress={() => router.push(party ? `/connect-discord?id=${encodeURIComponent(party.id)}` : `/friends/${friend.id}`)} style={home.friendCard}>
+                  onPress={() => router.push(party ? `/connect-discord?id=${encodeURIComponent(party.id)}&fromHome=1` : `/friends/${friend.id}?fromHome=1`)} style={home.friendCard}>
                   <Avatar name={friend.name} source={homePhotos[friend.name]} size={32} />
                   <View style={{ alignItems: "center", gap: 4 }}>
                     <View style={[styles.row, { gap: 4 }]}><Text style={home.heading}>{friend.name}</Text><SvgUri uri={Asset.fromModule(dot).uri} width={6} height={6} /></View>
@@ -99,14 +99,14 @@ export default function Home() {
         </View>
         <View style={home.section}>
           <View style={{ gap: 8 }}>
-          <SectionHeading title="Suggestion" onPress={() => router.push({ pathname: "/players", params: { game: suggestions.game } })} />
+          <SectionHeading title="Suggestion" onPress={() => router.push({ pathname: "/players", params: { game: suggestions.game, fromHome: "1" } })} />
           <Text style={[styles.muted, styles.cardTextInset]}>{gameById(suggestions.game).name}{suggestions.positions.length ? ` · You: ${suggestions.positions.join(" / ")}` : ""}{demo ? " · Preview matches" : ""}</Text>
           </View>
           {!recommended.length && <Empty title="No matches for this game yet" detail="Players who share this game will appear here." />}
           {!!addError && <ErrorText message={addError} />}
           <View style={{ gap: 12 }}>
             {recommended.map(p => <View key={p.id} style={home.recommendation}>
-              <Pressable accessibilityRole="button" accessibilityLabel={`${p.name} profile`} onPress={() => router.push(`/friends/${p.id}`)} style={[styles.row, { flex: 1, gap: 12 }]}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`${p.name} profile`} onPress={() => router.push(`/friends/${p.id}?fromHome=1`)} style={[styles.row, { flex: 1, gap: 12 }]}>
                 <View style={{ width: 32, height: 32 }}><Avatar name={p.name} source={homePhotos[p.name]} size={32} />
                   {p.online && <View style={home.online}><SvgUri uri={Asset.fromModule(online).uri} width={9.333} height={9.333} /></View>}</View>
                 <View style={{ flex: 1, gap: 4 }}><View style={[styles.row, { gap: 12 }]}>
@@ -137,7 +137,7 @@ export default function Home() {
         </View>}
         {!demo && mine.length > 0 && <View style={home.section}>
           <SectionHeading title="Your parties" onPress={() => router.push("/games")} />
-          {mine.map(p => <Pressable key={p.id} style={styles.card} onPress={() => router.push(`/party/${p.id}`)}><Text style={styles.label}>{p.name}</Text><Text style={styles.muted}>{gameById(p.game).name} · {p.members.length}/{p.capacity}</Text></Pressable>)}
+          {mine.map(p => <Pressable key={p.id} style={styles.card} onPress={() => router.push(`/party/${p.id}?fromHome=1`)}><Text style={styles.label}>{p.name}</Text><Text style={styles.muted}>{gameById(p.game).name} · {p.members.length}/{p.capacity}</Text></Pressable>)}
         </View>}
       </View>
     </ScrollView>
