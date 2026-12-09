@@ -1,6 +1,7 @@
 import "../accessibility.css";
-import React from "react";
-import { Stack } from "expo-router";
+import React, { useState } from "react";
+import { Stack, usePathname } from "expo-router";
+import { Landing } from "../landing";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { useFonts } from "expo-font";
@@ -8,7 +9,10 @@ import { ActivityIndicator, View, Text } from "react-native";
 import { GameLibraryProvider } from "../game-library";
 import { Provider } from "../store";
 export default function Layout() {
+  const pathname = usePathname();
+  const [started, setStarted] = useState(false);
   const [loaded, error] = useFonts({
+    "RiaSans-ExtraBold": require("../../assets/fonts/RiaSans-ExtraBold.otf"),
     "Pretendard-Black": require("../../assets/fonts/Pretendard-Black.otf"),
     "Pretendard-Light": require("../../assets/fonts/Pretendard-Light.otf"),
     "Pretendard-Regular": require("../../assets/fonts/Pretendard-Regular.otf"),
@@ -40,7 +44,7 @@ export default function Layout() {
       <Provider>
       <GameLibraryProvider>
         <StatusBar style="light" />
-        <Stack
+        {!started && pathname === "/" ? <Landing onStart={() => setStarted(true)} /> : <Stack
           screenOptions={{
             headerShown: false,
             contentStyle: { backgroundColor: "#191919" },
@@ -48,7 +52,7 @@ export default function Layout() {
         >
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="auth" options={{ presentation: "modal" }} />
-        </Stack>
+        </Stack>}
       </GameLibraryProvider>
       </Provider>
     </SafeAreaProvider>
