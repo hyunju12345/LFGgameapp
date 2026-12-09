@@ -18,8 +18,8 @@ export function GlassSurface({ children, style }: { children: React.ReactNode; s
     {children}
   </View>;
 }
-export function InvitePlayerRow({ player, onlineList = false, selected = false, disabled = false, onAdd, onProfile }: {
-  player: Player; onlineList?: boolean; selected?: boolean; disabled?: boolean; onAdd: () => void; onProfile?: () => void;
+export function InvitePlayerRow({ player, onlineList = false, selected = false, disabled = false, onAdd, onProfile, onRemove }: {
+  player: Player; onlineList?: boolean; selected?: boolean; disabled?: boolean; onAdd: () => void; onProfile?: () => void; onRemove?: () => void;
 }) {
   const body = <><View style={{ width: 48, height: 48 }}><Avatar name={player.name} size={48} source={onlineList ? invitePhotos[player.name] : undefined} />
     {player.online && <View style={s.dot}><SvgUri uri={Asset.fromModule(onlineList ? require("../assets/figma/e8931.svg") : require("../assets/figma/85772.svg")).uri} width={12} height={12} /></View>}</View>
@@ -27,7 +27,7 @@ export function InvitePlayerRow({ player, onlineList = false, selected = false, 
       <Text numberOfLines={2} style={s.reason}>{player.reason || "Same game"}</Text></View></>;
   return <View style={[s.row, onlineList && { backgroundColor: "black" }]}>
     {onProfile ? <Pressable accessibilityRole="button" accessibilityLabel={`${player.name} profile`} onPress={onProfile} style={[styles.row, { flex: 1, gap: 12 }]}>{body}</Pressable> : <View style={[styles.row, { flex: 1, gap: 12 }]}>{body}</View>}
-    <Pressable accessibilityRole="button" accessibilityLabel={`${selected ? "Added" : "Add"} ${player.name}`} accessibilityState={{ disabled: disabled || selected }} disabled={disabled || selected} onPress={onAdd} style={s.add}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${selected && onRemove ? "Remove" : selected ? "Added" : "Add"} ${player.name}`} accessibilityState={{ disabled: disabled || (selected && !onRemove) }} disabled={disabled || (selected && !onRemove)} onPress={selected && onRemove ? onRemove : onAdd} style={s.add}>
       {!selected && <View style={{ width: 8, height: 8 }}><View style={{ position: "absolute", left: -1, top: -1 }}><DesignIcon name="friendAdd" size={10} /></View></View>}<Text style={s.addText}>{selected ? "Added" : "add"}</Text>
     </Pressable>
   </View>;

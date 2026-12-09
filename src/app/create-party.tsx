@@ -7,7 +7,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { SvgUri } from "react-native-svg";
 import { Asset } from "expo-asset";
-import { GlassSurface, OnlineFriendsPicker, invitePhotos } from "../invite-picker";
+import { GlassSurface, invitePhotos } from "../invite-picker";
 import { addDraftInvitee, removeDraftInvitee, clearInviteDraft, createInviteDraft, useDraftInvitees } from "../party-invite-draft";
 import { deletePreviewParty, savePreviewParty } from "../party-preview";
 import { normalizeDiscordLink } from "../discord-link";
@@ -47,12 +47,11 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
   const [draft] = useState(createInviteDraft);
   const draftInvitees = useDraftInvitees(draft);
   const [newPartyId] = useState(() => `created-${Date.now()}`);
-  const [onlinePicker, setOnlinePicker] = useState(false);
   const [memberPlayer, setMemberPlayer] = useState<Player | null>(null);
   const [memberDetails, setMemberDetails] = useState(existingParty?.memberDetails);
   const [profilePlayer, setProfilePlayer] = useState<Player | null>(null);
   const [popover, setPopover] = useState({ left: 20, top: 300 });
-  const params = useLocalSearchParams<{ game: string }>();
+  const params = useLocalSearchParams<{ game: string; invitee?: string }>();
   const [selectedGame, setSelectedGame] = useState(existingParty?.game || params.game || "");
   const [gamePicker, setGamePicker] = useState(false);
   const { game, error: gameError } = useResolvedGame(selectedGame);
@@ -63,7 +62,7 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
   const [open, setOpen] = useState(existingParty?.is_open || false);
   const [preferences, setPreferences] = useState(() => normalizePartyPreferences(existingParty?.preferences));
   const [tags, setTags] = useState((existingParty?.tags || ["Chill", "For fun"]).filter(tag => !["Voice chat", "No mic", "Competitive", "Ranked", "Casual"].includes(tag)));
-  const [menu, setMenu] = useState<"map" | "invite" | "remove-spot" | "tags" | null>(null);
+  const [menu, setMenu] = useState<"map" | "remove-spot" | "tags" | null>(null);
   const [error, setError] = useState("");
   const [cancelledInvites, setCancelledInvites] = useState<string[]>([]);
   const invited = draftInvitees.filter(player => !existingParty?.members.some(member => member.id === player.id) && !existingParty?.pendingPlayers?.some(pending => pending.id === player.id && !cancelledInvites.includes(player.id)));
@@ -106,16 +105,22 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
   const pendingPlayers = (existingParty?.pendingPlayers || []).filter(player => !cancelledInvites.includes(player.id));
   const pendingInvites = Math.max(0, (existingParty?.pendingInvites || 0) - cancelledInvites.length);
   const limit = Math.max(0, capacity - baseMembers.length - pendingInvites);
-  const onlineFriends: Player[] = demo
-    ? [...data.users.filter(p => p.friendStatus === "accepted").map((p, i) => ({ ...p, reason: ["Similar rank • Casual play", "Similar rank • Same goals", "Casual play • Same map"][i] })),
-      { id: "lia", name: "Lia", game: game.id, online: false, style: "Chill", rank: "Casual", reason: "Casual play • Same map" },
-      { id: "uttara", name: "Uttara", game: game.id, online: false, style: "Chill", rank: "Casual", reason: "Casual play • Same map" }]
-    : data.users.filter(p => p.friendStatus === "accepted" && p.online);
-  function openMemberMenu(kind: "invite" | "remove-spot") {
+  function openInviteScreen() {
+    router.push({ pathname: "/players", params: { game: selectedGame || "", draft, limit: String(limit), excluded: JSON.stringify([...members.map(member => member.id === "me" ? data.user.id : member.id), ...pendingPlayers.map(player => player.id)]) } });
+  }
+  const seededInvitee = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const player = data.users.find(player => player.id === params.invitee);
+    if (player && seededInvitee.current !== player.id && limit > 0) {
+      seededInvitee.current = player.id;
+      addDraftInvitee(draft, player, limit);
+    }
+  }, [params.invitee, data.users, draft, limit]);
+  function openSpotMenu() {
     memberAnchor.current?.measureInWindow((x, y, cardWidth, cardHeight) => {
       const desiredTop = y + cardHeight + 16;
-      setPopover({ left: Math.max(16, Math.min(width - 200, x + cardWidth - 184)), top: desiredTop + (kind === "remove-spot" ? 53 : 86) <= height - 16 ? desiredTop : Math.max(16, y - 102) });
-      setMenu(kind);
+      setPopover({ left: Math.max(16, Math.min(width - 200, x + cardWidth - 184)), top: desiredTop + 53 <= height - 16 ? desiredTop : Math.max(16, y - 69) });
+      setMenu("remove-spot");
     });
   }
 
@@ -193,7 +198,7 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
                 <Text style={s.memberName}>{member.name}</Text>
                 {!!selectedGame && <Text numberOfLines={1} style={[styles.muted, { maxWidth: 72, textAlign: "center" }]}>{memberPositionSummary(visibleMemberDetails.players[member.id === "me" ? data.user.id : member.id])}</Text>}
               </Pressable>)}
-              {Array.from({ length: Math.max(0, capacity - members.length - pendingInvites - invited.length) }, (_, index) => <Pressable key={`invite-${index}`} accessibilityRole="button" accessibilityLabel="Invite player" accessibilityHint="Tap to invite. Hold to remove this spot." delayLongPress={500} onPressIn={() => { heldSpot.current = false; }} onLongPress={() => { heldSpot.current = true; openMemberMenu("remove-spot"); }} onPress={() => { if (!heldSpot.current) openMemberMenu("invite"); }} style={s.member}>
+              {Array.from({ length: Math.max(0, capacity - members.length - pendingInvites - invited.length) }, (_, index) => <Pressable key={`invite-${index}`} accessibilityRole="button" accessibilityLabel="Invite player" accessibilityHint="Tap to invite. Hold to remove this spot." delayLongPress={500} onPressIn={() => { heldSpot.current = false; }} onLongPress={() => { heldSpot.current = true; openSpotMenu(); }} onPress={() => { if (!heldSpot.current) openInviteScreen(); }} style={s.member}>
                 <View style={s.inviteCircle}><SvgUri uri={plus} width={16} height={16} /></View>
                 <Text style={[s.memberName, { color: colors.muted }]}>Invite</Text>
               </Pressable>)}
@@ -263,13 +268,11 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
           </Pressable>
         </Pressable>
       </Modal>
-      <Modal visible={menu === "invite" || menu === "remove-spot"} transparent animationType="fade" onRequestClose={() => setMenu(null)}>
+      <Modal visible={menu === "remove-spot"} transparent animationType="fade" onRequestClose={() => setMenu(null)}>
         <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close invite menu" onPress={() => setMenu(null)} style={StyleSheet.absoluteFill} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Close spot options" onPress={() => setMenu(null)} style={StyleSheet.absoluteFill} />
           <GlassSurface style={[s.invitePopover, { left: popover.left, top: popover.top }]}>
-            {menu === "remove-spot" ? <Pressable accessibilityRole="button" accessibilityLabel="Remove spot" onPress={() => { setCapacity(value => Math.max(members.length + pendingInvites + invited.length, 1, value - 1)); setMenu(null); }} style={s.inviteOption}><Text style={[s.inviteText, { color: "#ff6b6b" }]}>Remove spot</Text></Pressable> : <>
-            <Pressable accessibilityRole="button" onPress={() => { setMenu(null); setOnlinePicker(true); }} style={s.inviteOption}><Text style={s.inviteText}>Invite Online Friends</Text></Pressable>
-            <Pressable accessibilityRole="button" onPress={() => { setMenu(null); router.push({ pathname: "/players", params: { game: game.id, draft, limit: String(limit) } }); }} style={s.inviteOption}><Text style={[s.inviteText, { color: colors.brand }]}>Find Similar Players</Text></Pressable></>}
+            <Pressable accessibilityRole="button" accessibilityLabel="Remove spot" onPress={() => { setCapacity(value => Math.max(members.length + pendingInvites + invited.length, 1, value - 1)); setMenu(null); }} style={s.inviteOption}><Text style={[s.inviteText, { color: "#ff6b6b" }]}>Remove spot</Text></Pressable>
           </GlassSurface>
         </View>
       </Modal>
@@ -277,7 +280,6 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
       {memberPlayer && selectedGame && <PartyMemberSheet key={`${memberPlayer.id}:${game.id}`} name={memberPlayer.name} game={game.id} detail={visibleMemberDetails.players[memberPlayer.id]} onClose={() => setMemberPlayer(null)} onSave={value => { setMemberDetails(current => ({ game: game.id, players: { ...(current?.game === game.id ? current.players : {}), [memberPlayer.id]: value } })); if (memberPlayer.id === data.user.id) void rememberGameContext(data.user.id, game.id, memberPositions(value)); }} onProfile={() => { setProfilePlayer(memberPlayer); setMemberPlayer(null); }} />}
       {memberPlayer && !selectedGame && <Modal visible animationType="slide" onRequestClose={() => setMemberPlayer(null)}><RecommendedProfile player={memberPlayer} onBack={() => setMemberPlayer(null)} /></Modal>}
       <Modal visible={!!profilePlayer} animationType="slide" onRequestClose={() => setProfilePlayer(null)}>{profilePlayer && <RecommendedProfile player={profilePlayer} onBack={() => setProfilePlayer(null)} />}</Modal>
-      <OnlineFriendsPicker visible={onlinePicker} players={onlineFriends.filter(player => !baseMembers.some(member => member.id === player.id) && !pendingPlayers.some(pending => pending.id === player.id))} selected={invited} full={invited.length >= limit} onClose={() => setOnlinePicker(false)} onAdd={player => addDraftInvitee(draft, player, limit)} />
 
     </SafeAreaView>
   );

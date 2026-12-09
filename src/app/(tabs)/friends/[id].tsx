@@ -13,7 +13,7 @@ import { useStore } from "../../../store";
 import { Empty, ErrorText, Tags, colors, styles } from "../../../ui";
 
 export default function FriendProfile() {
-  const { id, game: selectedGame } = useLocalSearchParams<{ id: string; game?: string }>();
+  const { id, game: selectedGame, fromInvite } = useLocalSearchParams<{ id: string; game?: string; fromInvite?: string }>();
   const { data, demo } = useStore();
   const suggestions = useRecommendations(selectedGame);
   const [info, setInfo] = useState("");
@@ -26,11 +26,11 @@ export default function FriendProfile() {
   const game = gameById(party?.game ?? player?.game);
   const isMay = demo && player?.name === "May";
 
-  if (player && player.friendStatus !== "accepted" && id !== "lia") return <RecommendedProfile player={suggestions.forPlayer(player) || { ...player, match: undefined, compatibility: undefined, reason: undefined }} />;
+  if (player && player.friendStatus !== "accepted" && id !== "lia") return <RecommendedProfile player={suggestions.forPlayer(player) || { ...player, match: undefined, compatibility: undefined, reason: undefined }} onBack={fromInvite ? () => router.back() : undefined} />;
   return (
     <SafeAreaView edges={["top", "bottom"]} style={styles.page}>
       <PreviewStatusBar />
-      <DesignHeader onBack={() => router.replace("/friends")} title={player?.name ?? "Friend"} action={player && (
+      <DesignHeader onBack={() => fromInvite ? router.back() : router.replace("/friends")} title={player?.name ?? "Friend"} action={player && (
         <Pressable accessibilityRole="button" accessibilityLabel="Profile options" onPress={() => setInfo(info ? "" : "Player profile")} hitSlop={8}>
           <DesignIcon name="more" />
         </Pressable>

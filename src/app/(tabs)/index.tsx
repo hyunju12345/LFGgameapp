@@ -98,8 +98,10 @@ export default function Home() {
             </ScrollView>}
         </View>
         <View style={home.section}>
+          <View style={{ gap: 8 }}>
           <SectionHeading title="Suggestion" onPress={() => router.push({ pathname: "/players", params: { game: suggestions.game } })} />
           <Text style={[styles.muted, styles.cardTextInset]}>{gameById(suggestions.game).name}{suggestions.positions.length ? ` · You: ${suggestions.positions.join(" / ")}` : ""}{demo ? " · Preview matches" : ""}</Text>
+          </View>
           {!recommended.length && <Empty title="No matches for this game yet" detail="Players who share this game will appear here." />}
           {!!addError && <ErrorText message={addError} />}
           <View style={{ gap: 12 }}>
