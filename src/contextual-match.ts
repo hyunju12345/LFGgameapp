@@ -1,5 +1,5 @@
 import type { Party, Player } from "./data";
-export type MatchContext = { game: string; positions: string[]; style: string };
+export type MatchContext = { game: string; positions: string[]; style: string; rank?: string };
 // Explicit prototype game profiles, not inferred live game activity.
 const demoProfiles: Record<string, Record<string, string[]>> = {
   alex: { lol: ["Bot"], valorant: ["Duelist"], "mario-kart": [] },
@@ -11,6 +11,21 @@ const demoProfiles: Record<string, Record<string, string[]>> = {
   may: { lol: ["Mid"], "mario-kart": [] },
   jessica: { valorant: ["Duelist"] }, lemon: { overwatch: ["Tank"], "super-smash-bros": [] },
 };
+// Short card copy uses observed preferences, never setup instructions or invented traits.
+function recommendationReason(player: Player, context: MatchContext, sameStyle: boolean, roleReason: string, roleMatch: boolean) {
+  const preferences = player.playPreferences || [];
+  const hours = preferences.find(value => /\d{1,2}:\d{2}.*\d{1,2}:\d{2}/.test(value));
+  const voice = preferences.includes("Voice chat") ? "enjoys voice chat" : preferences.includes("No mic") ? "prefers games without voice chat" : "";
+  const casual = /chill|casual|fun/i.test(player.style);
+  const goal = /competitive/i.test(player.style) ? "Enjoys competitive games" : casual ? "Enjoys relaxed games" : "Plays the same game";
+  if (hours && voice) return `${goal}; ${hours} · ${voice}.`;
+  if (hours) return `${goal} and usually plays ${hours}.`;
+  if (voice) return `${goal} and ${voice}.`;
+  const sameRank = player.game === context.game && context.rank && !/casual|unranked|unknown/i.test(context.rank) && player.rank === context.rank;
+  if (sameRank) return `Similar rank and ${sameStyle ? "a similar approach to gaming" : "a different playstyle to explore"}.`;
+  if (roleMatch) return `${sameStyle ? "Similar playstyle" : "Different playstyles"} · ${roleReason}.`;
+  return `${goal}${player.online ? " and is online now" : ""}.`;
+}
 export function contextualPlayer(player: Player, context: MatchContext, parties: Party[], demo = false): Player | null {
   const knownParty = parties.find(p => p.game === context.game && p.members.some(m => m.id === player.id));
   const sample = demo ? demoProfiles[player.id]?.[context.game] : undefined;
@@ -36,7 +51,7 @@ export function contextualPlayer(player: Player, context: MatchContext, parties:
     { label: sameStyle ? "Similar playstyle" : "Different playstyles", status: sameStyle ? "match" : "different" },
     { label: player.online ? "Online now" : "Currently offline", status: player.online ? "match" : "different" },
   ];
-  return { ...player, style: otherStyle, game: context.game, match: 40 + roleScore + (sameStyle ? 15 : 0) + (player.online ? 10 : 0), reason: positionGame ? roleReason : `${sameStyle ? "Similar playstyle" : "Different playstyles"} · ${player.online ? "Online now" : "Offline"}`, compatibility };
+  return { ...player, style: otherStyle, game: context.game, match: 40 + roleScore + (sameStyle ? 15 : 0) + (player.online ? 10 : 0), reason: recommendationReason({ ...player, style: otherStyle }, context, sameStyle, roleReason, roleKnown && (complementary || flexible)), compatibility };
 }
 export function recommendPlayers(players: Player[], context: MatchContext, parties: Party[], demo = false) {
   return players.map(player => contextualPlayer(player, context, parties, demo)).filter((player): player is Player => player !== null).sort((a, b) => (b.match || 0) - (a.match || 0) || a.name.localeCompare(b.name));

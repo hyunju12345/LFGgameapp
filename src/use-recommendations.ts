@@ -15,7 +15,7 @@ export function useRecommendations(selectedGame?: string) {
   const detail = party?.memberDetails?.game === game ? party.memberDetails.players[data.user.id] : undefined;
   const positions = memory.positions[game] ?? memberPositions(detail);
   const style = party?.preferences?.goal === "competitive" ? "Competitive" : party?.preferences?.goal === "casual" ? "Chill" : data.user.style;
-  const context = { game, positions, style };
+  const context = { game, positions, style, rank: data.user.game === game ? data.user.rank : undefined };
   const players = recommendPlayers(data.users.filter(p => p.id !== data.user.id), context, parties, demo);
   return { game, positions, players, context, forPlayer: (player: Player) => contextualPlayer(player, context, parties, demo) };
 }

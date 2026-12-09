@@ -18,10 +18,19 @@ test("game selection changes the pool and role choices change the ranking", () =
 test("real players require known game evidence and do not inherit demo roles", () => {
   assert.equal(contextualPlayer(player("alex", "valorant"), context, [], false), null);
   const noRole = contextualPlayer(player("alex"), context, [], false);
-  assert.match(noRole.reason, /isn’t set/);
+  assert.doesNotMatch(noRole.reason, /position|set|role/i);
   const party = { game: "lol", members: [player("alex")], memberDetails: { game: "lol", players: { alex: { position: "Mid", positions: ["Mid"], character: "Ahri" } } } };
   const known = contextualPlayer(player("alex", "valorant"), context, [party], false);
   assert.ok(known.match > noRole.match);
   assert.match(known.reason, /Mid complements/);
   assert.ok(recommendPlayers([player("alex")], { ...context, game: "steam:unknown" }, [], true).length === 0);
+});
+
+test("card reasons describe each player's known preferences without setup instructions", () => {
+  const a = contextualPlayer({ ...player("alex"), playPreferences: ["For fun", "21:00–24:00", "No mic"] }, { ...context, positions: [] }, [], true);
+  const b = contextualPlayer({ ...player("hailey"), playPreferences: ["For fun", "20:00–24:00", "Voice chat"] }, { ...context, positions: [] }, [], true);
+  assert.notEqual(a.reason, b.reason);
+  assert.match(a.reason, /21:00–24:00.*without voice chat/);
+  assert.match(b.reason, /20:00–24:00.*enjoys voice chat/);
+  assert.doesNotMatch(a.reason + b.reason, /Set your|compare roles/);
 });
