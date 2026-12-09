@@ -1,3 +1,5 @@
+import { friendPartyFor } from "../../../friend-party";
+import { usePreviewParties } from "../../../party-preview";
 import { useRecommendations } from "../../../use-recommendations";
 import React, { useState } from "react";
 import { Image, Pressable, ScrollView, Text, View } from "react-native";
@@ -18,7 +20,8 @@ export default function FriendProfile() {
   const player = data.users.find(p => p.id === id) ?? (demo && id === "lia"
     ? { id: "lia", name: "Lia", online: false, game: "lol", style: "Chill", rank: "Casual" }
     : undefined);
-  const party = data.parties.find(p => p.members.some(m => m.id === id));
+  const previewParties = usePreviewParties();
+  const party = friendPartyFor(demo ? previewParties : data.parties, id);
   const shared = party?.members.some(m => m.id === data.user.id);
   const game = gameById(party?.game ?? player?.game);
   const isMay = demo && player?.name === "May";
@@ -56,7 +59,7 @@ export default function FriendProfile() {
                       <Text style={[design.badge, { alignSelf: "flex-start", color: colors.brand, backgroundColor: "#624b7a" }]}>{party.is_open ? "Open party" : "Private party"}</Text>
                     </View>
                   </View>
-                  <Pressable accessibilityRole="button" onPress={() => router.push(`/party/${party.id}`)} style={{ backgroundColor: colors.brand, borderRadius: 15, alignItems: "center", paddingVertical: 6, marginTop: 10 }}>
+                  <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/connect-discord", params: { id: party.id } })} style={{ backgroundColor: colors.brand, borderRadius: 15, alignItems: "center", paddingVertical: 6, marginTop: 10 }}>
                     <Text style={[styles.link, { color: "white" }]}>{shared ? "View party" : "Join"}</Text>
                   </Pressable>
                 </View>

@@ -58,7 +58,7 @@ export default function Friends() {
           <DesignIcon name="next" size={16} />
         </Pressable>
       ))}
-      <View style={{ marginTop: 16 }}><Text style={[styles.title, { paddingLeft: 4 }]}>Recommended teammates</Text></View>
+      <View style={{ marginTop: 16 }}><Text style={[styles.title, styles.cardTextInset]}>Recommended teammates</Text></View>
       {!others.length && <Empty title="No other players yet" detail="Ask a friend to create an account on the same server." />}
       {[...others].sort((a, b) => (b.match ?? 0) - (a.match ?? 0)).map(p => (
         <View key={p.id} style={[styles.card, styles.row, { minHeight: 80 }]}>

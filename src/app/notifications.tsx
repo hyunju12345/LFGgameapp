@@ -40,7 +40,7 @@ export default function Notifications() {
       <Text style={styles.title}>Notifications</Text>
     </View>
     <ScrollView contentContainerStyle={s.content}>
-      {demo && <Text style={s.muted}>Preview notifications</Text>}
+      {demo && <Text style={[s.muted, styles.cardTextInset]}>Preview notifications</Text>}
       <ErrorText message={error} />
       {!!feedback && <Text accessibilityLiveRegion="polite" style={s.feedback}>{feedback}</Text>}
       {!notifications.length && <Empty title="You’re all caught up" detail="Friend requests and party invitations will appear here." />}

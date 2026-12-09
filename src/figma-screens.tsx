@@ -155,7 +155,7 @@ export const design = StyleSheet.create({
   heading: { ...styles.title, lineHeight: 24 },
   caption: { ...styles.muted, lineHeight: 14 },
   content: { paddingHorizontal: 20, paddingBottom: 28, gap: 24 },
-  title: { ...styles.label, lineHeight: 19, marginLeft: 4 },
+  title: { ...styles.label, ...styles.cardTextInset, lineHeight: 19 },
   portrait: { width: 110, height: 110, borderWidth: 5, borderColor: "white", borderRadius: 33, backgroundColor: "white", alignItems: "center", justifyContent: "center" },
   portraitImage: { width: 100, height: 100, borderRadius: 27 },
   online: { position: "absolute", right: -5, top: -5 },

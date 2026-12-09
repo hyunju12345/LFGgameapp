@@ -84,6 +84,8 @@ export const styles = StyleSheet.create({
   },
   buttonText: { color: "#fff", fontSize: 16, fontFamily: "Pretendard-Bold" },
   section: { gap: 16 },
+  // Labels above rounded cards/fields sit 4px inside the card edge.
+  cardTextInset: { paddingLeft: 4 },
   link: {
     color: colors.brand,
     fontSize: 12,
@@ -110,7 +112,7 @@ export const styles = StyleSheet.create({
   },
 });
 export function Label({ children }: { children: React.ReactNode }) {
-  return <Text style={styles.label}>{children}</Text>;
+  return <Text style={[styles.label, styles.cardTextInset]}>{children}</Text>;
 }
 export function Button({
   title,

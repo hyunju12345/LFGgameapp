@@ -103,7 +103,7 @@ const s = StyleSheet.create({
   compatibility: { padding: 16, borderRadius: 12, gap: 16 }, track: { height: 12, borderRadius: 16, backgroundColor: "rgba(0,0,0,.2)", overflow: "hidden" }, progress: { height: 12, borderRadius: 16 },
   actions: { flexDirection: "row", gap: 16, paddingHorizontal: 4 }, action: { flex: 1, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 8, alignItems: "center", justifyContent: "center", height: 32 },
   message: { borderWidth: 1, borderColor: "white" }, actionText: { color: "white", fontFamily: "Pretendard-SemiBold", fontSize: 12, lineHeight: 14 },
-  title: { color: "white", fontFamily: "Pretendard-SemiBold", fontSize: 16, lineHeight: 19, paddingHorizontal: 4 },
+  title: { color: "white", fontFamily: "Pretendard-SemiBold", fontSize: 16, lineHeight: 19, ...styles.cardTextInset },
   tags: { flexDirection: "row", gap: 12, flexWrap: "wrap", marginRight: -1 }, tag: { borderWidth: 1, borderColor: colors.brand, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 8, alignItems: "center" }, tagText: { color: colors.brand, fontFamily: "Pretendard-Bold", fontSize: 12, lineHeight: 16.8 },
   historyCard: { flexDirection: "row", alignItems: "center", backgroundColor: colors.card, padding: 16, gap: 16, borderRadius: 12 },
   game: { width: 67, height: 67, borderRadius: 8 }, mode: { color: "white", fontFamily: "Pretendard-Medium", fontSize: 16, lineHeight: 19 },

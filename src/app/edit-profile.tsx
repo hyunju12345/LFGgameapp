@@ -66,7 +66,7 @@ function EditForm() {
         <View style={styles.section}>
           <Text style={design.title}>Discord channel</Text>
           <Field accessibilityLabel="My Discord invite or channel link" placeholder="https://discord.gg/your-invite" value={values.discordLink ?? user.discord_url ?? ""} onChangeText={discordLink => setChanges(current => ({ ...current, discordLink }))} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
-          <Text style={styles.muted}>This link is visible to other players on your profile. Leave it blank to remove it.</Text>
+          <Text style={[styles.muted, styles.cardTextInset]}>This link is visible to other players on your profile. Leave it blank to remove it.</Text>
         </View>
         {menu === "name" && <Field accessibilityLabel="Display name" value={name} onChangeText={setName} maxLength={30} />}
         <View style={styles.section}>

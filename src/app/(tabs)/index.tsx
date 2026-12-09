@@ -1,3 +1,4 @@
+import { friendPartyFor } from "../../friend-party";
 import { useRecommendations } from "../../use-recommendations";
 import React, { useState } from "react";
 import { ActivityIndicator, Image, ImageSourcePropType, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -45,7 +46,8 @@ export default function Home() {
   const [pending, setPending] = useState("");
   const [addError, setAddError] = useState("");
   const friends = data.users.filter(p => p.friendStatus === "accepted" && p.online);
-  const cards = demo && friends[2] ? [...friends, friends[2], friends[2]] : friends;
+  const cards = friends;
+  const availableParties = demo ? previewParties : data.parties;
   const suggestions = useRecommendations();
   const recommended = suggestions.players.filter(p => p.friendStatus !== "accepted").slice(0, 5);
   const mine = data.parties.filter(p => p.members.some(m => m.id === data.user.id));
@@ -78,18 +80,18 @@ export default function Home() {
         {loading && <ActivityIndicator color={colors.brand} />}
         {Boolean(error) && <Pressable onPress={() => void refresh()}><ErrorText message={error + " Tap to retry."} /></Pressable>}
         <View style={home.section}>
-          <SectionHeading title="Join friend’s game" count={demo ? 4 : friends.length} onPress={() => router.push("/friends")} />
+          <SectionHeading title="Join friend’s game" count={friends.length} onPress={() => router.push("/friends")} />
           {!friends.length ? <Empty title="Your squad starts here" detail="Find players and add friends to see who’s online." /> :
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
               {cards.map((friend, index) => {
-                const party = data.parties.find(p => p.members.some(m => m.id === friend.id));
-                return <Pressable key={`${friend.id}-${index}`} accessibilityRole="button" accessibilityLabel={`Join ${friend.name}’s game`}
-                  onPress={() => router.push(party ? `/party/${party.id}` : `/friends/${friend.id}`)} style={home.friendCard}>
+                const party = friendPartyFor(availableParties, friend.id);
+                return <Pressable key={`${friend.id}-${index}`} accessibilityRole="button" accessibilityLabel={`${party ? "View party" : "View profile"}: ${friend.name}`}
+                  onPress={() => router.push(party ? `/connect-discord?id=${encodeURIComponent(party.id)}` : `/friends/${friend.id}`)} style={home.friendCard}>
                   <Avatar name={friend.name} source={homePhotos[friend.name]} size={32} />
                   <View style={{ alignItems: "center", gap: 4 }}>
                     <View style={[styles.row, { gap: 4 }]}><Text style={home.heading}>{friend.name}</Text><SvgUri uri={Asset.fromModule(dot).uri} width={6} height={6} /></View>
-                    <Text numberOfLines={1} style={home.gameCaption}>{friend.game === "lol" ? "League of Leg.." : gameById(friend.game).name}</Text>
-                    <Text style={home.friendStatus}>{demo ? friend.id === "may" ? "In match • 18 min" : friend.id === "jessica" ? "Lobby • 2/5" : "In match • 31 min" : party ? `In party • ${party.members.length}/${party.capacity}` : "Online"}</Text>
+                    <Text numberOfLines={1} style={home.gameCaption}>{gameById(party?.game || friend.game).name}</Text>
+                    <Text style={[home.friendStatus, { color: colors.brand }]}>{party ? "View party ›" : "View profile ›"}</Text>
                   </View>
                 </Pressable>;
               })}
@@ -97,9 +99,9 @@ export default function Home() {
         </View>
         <View style={home.section}>
           <SectionHeading title="Suggestion" onPress={() => router.push({ pathname: "/players", params: { game: suggestions.game } })} />
-          <Text style={styles.muted}>{gameById(suggestions.game).name}{suggestions.positions.length ? ` · You: ${suggestions.positions.join(" / ")}` : ""}{demo ? " · Preview matches" : ""}</Text>
+          <Text style={[styles.muted, styles.cardTextInset]}>{gameById(suggestions.game).name}{suggestions.positions.length ? ` · You: ${suggestions.positions.join(" / ")}` : ""}{demo ? " · Preview matches" : ""}</Text>
           {!recommended.length && <Empty title="No matches for this game yet" detail="Players who share this game will appear here." />}
-          <ErrorText message={addError} />
+          {!!addError && <ErrorText message={addError} />}
           <View style={{ gap: 12 }}>
             {recommended.map(p => <View key={p.id} style={home.recommendation}>
               <Pressable accessibilityRole="button" accessibilityLabel={`${p.name} profile`} onPress={() => router.push(`/friends/${p.id}`)} style={[styles.row, { flex: 1, gap: 12 }]}>

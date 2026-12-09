@@ -40,7 +40,7 @@ export default function Players() {
       </ImageBackground>
       <View style={s.content}>
         <ErrorText message={error || gameError} />
-        <Text style={styles.muted}>{suggestions.positions.length ? `Your positions: ${suggestions.positions.join(" / ")}` : "Set your position in your party for role-based recommendations."}{demo ? " · Preview matches" : ""}</Text>
+        <Text style={[styles.muted, styles.cardTextInset]}>{suggestions.positions.length ? `Your positions: ${suggestions.positions.join(" / ")}` : "Set your position in your party for role-based recommendations."}{demo ? " · Preview matches" : ""}</Text>
         {!players.length && <Empty title="No teammates yet" detail="Players who choose this game will appear here." />}
         {players.map(player => <InvitePlayerRow key={player.id} player={player}
           selected={draft ? invited.some(p => p.id === player.id) : player.friendStatus === "pending" && !player.incoming}

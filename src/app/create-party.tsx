@@ -198,11 +198,11 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
                 <Text style={[s.memberName, { color: colors.muted }]}>Invite</Text>
               </Pressable>)}
             </ScrollView></View>
-            <Text accessibilityLiveRegion="polite" style={styles.muted}>{baseMembers.length}/{capacity} joined{pendingInvites + invited.length > 0 ? ` · ${pendingInvites} awaiting acceptance · ${invited.length} invitations ready` : ""}. {members.length + pendingInvites + invited.length >= capacity ? "All spots are taken or reserved. Add a spot to invite more players." : "Invited players join after accepting your invitation."}</Text>
+            <Text accessibilityLiveRegion="polite" style={[styles.muted, styles.cardTextInset]}>{baseMembers.length}/{capacity} joined{pendingInvites + invited.length > 0 ? ` · ${pendingInvites} awaiting acceptance · ${invited.length} invitations ready` : ""}. {members.length + pendingInvites + invited.length >= capacity ? "All spots are taken or reserved. Add a spot to invite more players." : "Invited players join after accepting your invitation."}</Text>
           </View>
           {(pendingPlayers.length > 0 || invited.length > 0) && <View style={s.section}>
             <Text style={s.label}>Invitations</Text>
-            <Text style={styles.muted}>Invited players haven’t joined yet. Changes apply when you save.</Text>
+            <Text style={[styles.muted, styles.cardTextInset]}>Invited players haven’t joined yet. Changes apply when you save.</Text>
             {[...pendingPlayers.map(player => ({ player, sent: true })), ...invited.map(player => ({ player, sent: false }))].map(({ player, sent }) => <View key={player.id} style={[styles.card, styles.spread]}>
               <View style={{ flex: 1, gap: 4 }}><Text style={styles.text}>{player.name}</Text><Text style={styles.muted}>{sent ? "Awaiting acceptance" : "Invitation ready to send"}</Text></View>
               <Pressable accessibilityRole="button" accessibilityLabel={`Cancel invitation for ${player.name}`} onPress={() => sent ? setCancelledInvites(values => [...values, player.id]) : removeDraftInvitee(draft, player.id)} style={{ padding: 8 }}><Text style={styles.link}>Cancel invite</Text></Pressable>
@@ -211,7 +211,7 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
           <View style={s.section}>
             <Text style={s.label}>Discord channel</Text>
             <Field accessibilityLabel="Discord invite or channel link" placeholder="https://discord.gg/your-invite" value={discordLink} onChangeText={setDiscordLink} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
-            <Text style={styles.muted}>Paste this party’s Discord invite or channel link. Channel links require members to already have server access.</Text>
+            <Text style={[styles.muted, styles.cardTextInset]}>Paste this party’s Discord invite or channel link. Channel links require members to already have server access.</Text>
           </View>
           <View style={s.section}>
             <Text style={s.label}>Game map</Text>
@@ -294,7 +294,7 @@ const s = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 32, paddingBottom: 32, gap: 32 },
   fields: { gap: 24 },
   section: { gap: 16 },
-  label: { color: "white", fontFamily: "Pretendard-Bold", fontSize: 16, paddingHorizontal: 4 },
+  label: { color: "white", fontFamily: "Pretendard-Bold", fontSize: 16, ...styles.cardTextInset },
   name: { minHeight: 38, height: 38, paddingVertical: 8, lineHeight: 22, fontFamily: "Pretendard-Bold" },
   membersCard: { backgroundColor: colors.card, borderRadius: 12 },
   members: { flexGrow: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 16, gap: 16 },
