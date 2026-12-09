@@ -1,3 +1,4 @@
+import { useRecommendations } from "../../use-recommendations";
 import React, { useState } from "react";
 import { ActivityIndicator, Image, ImageSourcePropType, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
@@ -45,8 +46,8 @@ export default function Home() {
   const [addError, setAddError] = useState("");
   const friends = data.users.filter(p => p.friendStatus === "accepted" && p.online);
   const cards = demo && friends[2] ? [...friends, friends[2], friends[2]] : friends;
-  const recommended = data.users.filter(p => p.friendStatus !== "accepted")
-    .sort((a, b) => (b.match ?? 0) - (a.match ?? 0)).slice(0, 5);
+  const suggestions = useRecommendations();
+  const recommended = suggestions.players.filter(p => p.friendStatus !== "accepted").slice(0, 5);
   const mine = data.parties.filter(p => p.members.some(m => m.id === data.user.id));
   async function add(id: string) {
     if (demo) { router.push("/auth"); return; }
@@ -95,7 +96,9 @@ export default function Home() {
             </ScrollView>}
         </View>
         <View style={home.section}>
-          <SectionHeading title="Suggestion" onPress={() => router.push("/friends")} />
+          <SectionHeading title="Suggestion" onPress={() => router.push({ pathname: "/players", params: { game: suggestions.game } })} />
+          <Text style={styles.muted}>{gameById(suggestions.game).name}{suggestions.positions.length ? ` · You: ${suggestions.positions.join(" / ")}` : ""}{demo ? " · Preview matches" : ""}</Text>
+          {!recommended.length && <Empty title="No matches for this game yet" detail="Players who share this game will appear here." />}
           <ErrorText message={addError} />
           <View style={{ gap: 12 }}>
             {recommended.map(p => <View key={p.id} style={home.recommendation}>
@@ -104,7 +107,7 @@ export default function Home() {
                   {p.online && <View style={home.online}><SvgUri uri={Asset.fromModule(online).uri} width={9.333} height={9.333} /></View>}</View>
                 <View style={{ flex: 1, gap: 4 }}><View style={[styles.row, { gap: 12 }]}>
                   <Text style={home.heading}>{p.name}</Text>{p.match !== undefined && <Text style={home.match}>{p.match}% match</Text>}</View>
-                  <Text numberOfLines={1} style={home.reason}>{p.reason || gameById(p.game).name}</Text></View>
+                  <Text numberOfLines={2} style={home.reason}>{p.reason || gameById(p.game).name}</Text></View>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel={`Add ${p.name}`} onPress={() => void add(p.id)}
                 disabled={!!pending || (p.friendStatus === "pending" && !p.incoming)} style={home.add}>

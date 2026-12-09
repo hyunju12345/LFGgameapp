@@ -114,6 +114,8 @@ export function updateCatalogueGame(item: CatalogueGame): Game {
   return registerGames([item])[0];
 }
 export const avatars = {
+  ian: require("../assets/figma/1d51b.png"),
+  martin: require("../assets/figma/fc5bb.png"),
   raina: require("../assets/figma/6cacd.png"),
   may: require("../assets/figma/96ea3.png"),
   jessica: require("../assets/figma/08549.png"),

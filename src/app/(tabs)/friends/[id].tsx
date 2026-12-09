@@ -1,3 +1,4 @@
+import { useRecommendations } from "../../../use-recommendations";
 import React, { useState } from "react";
 import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -10,8 +11,9 @@ import { useStore } from "../../../store";
 import { Empty, ErrorText, Tags, colors, styles } from "../../../ui";
 
 export default function FriendProfile() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, game: selectedGame } = useLocalSearchParams<{ id: string; game?: string }>();
   const { data, demo } = useStore();
+  const suggestions = useRecommendations(selectedGame);
   const [info, setInfo] = useState("");
   const player = data.users.find(p => p.id === id) ?? (demo && id === "lia"
     ? { id: "lia", name: "Lia", online: false, game: "lol", style: "Chill", rank: "Casual" }
@@ -21,7 +23,7 @@ export default function FriendProfile() {
   const game = gameById(party?.game ?? player?.game);
   const isMay = demo && player?.name === "May";
 
-  if (player && player.friendStatus !== "accepted" && id !== "lia") return <RecommendedProfile player={player} />;
+  if (player && player.friendStatus !== "accepted" && id !== "lia") return <RecommendedProfile player={suggestions.forPlayer(player) || { ...player, match: undefined, compatibility: undefined, reason: undefined }} />;
   return (
     <SafeAreaView edges={["top", "bottom"]} style={styles.page}>
       <PreviewStatusBar />

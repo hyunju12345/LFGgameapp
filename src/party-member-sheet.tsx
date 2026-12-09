@@ -1,8 +1,10 @@
 import React, { useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { MemberGameDetails, memberDetailLabels, memberPositions } from "./party-member-details";
-import { Avatar, Button, Field, colors, styles } from "./ui";
-export function PartyMemberSheet({ name, game, detail, onClose, onSave, onProfile }: { name: string; game: string; detail?: MemberGameDetails; onClose: () => void; onSave?: (value: MemberGameDetails) => void; onProfile?: () => void }) {
+import { Avatar, Button, Field, ErrorText, colors, styles } from "./ui";
+export function PartyMemberSheet({ name, game, detail, onClose, onSave, onProfile }: { name: string; game: string; detail?: MemberGameDetails; onClose: () => void; onSave?: (value: MemberGameDetails) => void | Promise<void>; onProfile?: () => void }) {
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
   const labels = memberDetailLabels(game);
   const [positions, setPositions] = useState(() => memberPositions(detail));
   const [customPosition, setCustomPosition] = useState("");
@@ -12,9 +14,9 @@ export function PartyMemberSheet({ name, game, detail, onClose, onSave, onProfil
     setCustomPosition("");
   };
   const [character, setCharacter] = useState(detail?.character || "");
-  return <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+  return <Modal visible transparent animationType="fade" onRequestClose={() => { if (!saving) onClose(); }}>
     <View style={s.backdrop}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Close member details" onPress={onClose} style={StyleSheet.absoluteFill} />
+      <Pressable accessibilityRole="button" accessibilityLabel="Close member details" disabled={saving} onPress={onClose} style={StyleSheet.absoluteFill} />
       <View style={s.dialog} accessibilityViewIsModal>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 24, gap: 24 }}>
           <View style={[styles.row, { gap: 16 }]}><Avatar name={name} size={48} /><View style={{ flex: 1, gap: 4 }}><Text style={styles.title}>{name}</Text><Text style={styles.muted}>Party game details</Text></View></View>
@@ -28,7 +30,8 @@ export function PartyMemberSheet({ name, game, detail, onClose, onSave, onProfil
           <View style={{ gap: 8 }}><Text style={styles.label}>{labels.character}</Text>{onSave ? <Field accessibilityLabel={`${name} ${labels.character}`} placeholder={`Enter ${labels.character.toLowerCase()} name`} value={character} onChangeText={setCharacter} maxLength={40} /> : <Text style={styles.text}>{character || "Not set"}</Text>}</View>
           {onSave && <Text style={styles.muted}>Planned picks for this party. These aren’t live in-game selections. Changes are saved with the party.</Text>}
           {onProfile && <Button secondary title="View profile" onPress={onProfile} />}
-          <Button title={onSave ? "Done" : "Close"} onPress={() => { if (onSave) onSave({ position: positions[0] || "", positions, character: character.trim() }); onClose(); }} />
+          <ErrorText message={error} />
+          <Button title={onSave ? "Done" : "Close"} busy={saving} onPress={() => { void (async () => { setSaving(true); setError(""); try { if (onSave) await onSave({ position: positions[0] || "", positions, character: character.trim() }); onClose(); } catch (e) { setError((e as Error).message); } finally { setSaving(false); } })(); }} />
         </ScrollView>
       </View>
     </View>

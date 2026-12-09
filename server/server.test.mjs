@@ -216,6 +216,15 @@ test("two real accounts: friendship, private data, party capacity, chat, persist
   assert.equal((await req("/bootstrap", bt)).data.parties.find(p => p.id === editableId).discord_url, update.discord_url);
   assert.equal((await req(`/parties/${editableId}`, at, "PATCH", { ...update, discord_url: "https://example.com/invite" })).status, 400);
   assert.equal(edited.data.members.length, 2);
+  const memberPick = { position: "Duelist", positions: ["Duelist", "Initiator"], character: "Jett" };
+  assert.equal((await req(`/parties/${editableId}/member-details`, bt, "PATCH", { userId: a.data.user.id, detail: memberPick })).status, 403);
+  assert.equal((await req(`/parties/${editableId}/member-details`, ct, "PATCH", { detail: memberPick })).status, 403);
+  const ownPick = await req(`/parties/${editableId}/member-details`, bt, "PATCH", { detail: memberPick });
+  assert.equal(ownPick.status, 200);
+  assert.deepEqual(ownPick.data.memberDetails.players[b.data.user.id], memberPick);
+  assert.deepEqual(ownPick.data.memberDetails.players[a.data.user.id], update.memberDetails.players[a.data.user.id]);
+  assert.equal((await req(`/parties/${editableId}/member-details`, at, "PATCH", { userId: b.data.user.id, detail: { ...memberPick, character: "Yoru" } })).status, 200);
+
   assert.equal(edited.data.game, "valorant");
   assert.equal((await req("/bootstrap", ct)).data.parties.find(party => party.id === editableId).invited, true);
   await req(`/parties/${editableId}/messages`, at, "POST", { body: "Keep until deleted" });

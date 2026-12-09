@@ -111,3 +111,11 @@ npm run export
 게스트 프로필의 Connected 표시는 프로토타입이며 실제 OAuth 인증이 아닙니다. Continue with Discord 버튼은 연결 상태의 프로필 미리보기를 엽니다. 실제 Discord 계정 인증은 개발자 앱 등록 후 별도 구현·설정이 필요합니다. 파티/개인 채널 링크 이동은 실제 HTTPS Discord 링크를 사용하며 서버 가입 권한은 Discord에서 처리합니다.
 
 Discord icon: Font Awesome Free 6.7.2, Fonticons, Inc., CC BY 4.0. Source: https://github.com/FortAwesome/Font-Awesome/blob/6.x/svgs/brands/discord.svg — icon color adapted to white.
+
+### Contextual teammate suggestions
+
+Suggestions use the selected/recent party game and your saved positions for that game. Positions are remembered per signed-in user on this device (localStorage on web, SecureStore on mobile); saved party member details also remain on the API server. Switching games does not reuse another game's roles.
+
+The current deterministic prototype score uses shared game (40), complementary roles (up to 35), playstyle (15), and online status (10). LoL Bot/Support pairs receive the strongest role bonus. Unknown positions earn no role bonus, and games without role systems skip role comparisons. This is a compatibility score, not a measured success probability. Guest candidates use explicitly defined sample game/role profiles and are labelled Preview matches. Real accounts only use known game and party information; no Steam/Discord activity is inferred.
+
+Party owners can edit all joined members' game details. Other joined members can edit only their own through PATCH /parties/:id/member-details; outsiders cannot edit. Unset fields remain Not set.

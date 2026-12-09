@@ -1,7 +1,9 @@
-import { memberPositionSummary } from "../party-member-details";
+import { rememberGameContext } from "../recommendation-memory";
+import type { MemberGameDetails } from "../party-member-details";
+import { memberPositionSummary, memberPositions } from "../party-member-details";
 import { PartyMemberSheet } from "../party-member-sheet";
 import type { Player } from "../data";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useStore } from "../store";
@@ -21,11 +23,22 @@ export default function ConnectDiscord() {
   const [confirmLeave, setConfirmLeave] = useState(false);
   const joined = party?.members.some(member => member.id === data.user.id);
   const owner = party?.owner === data.user.id;
+  useEffect(() => {
+    if (!party || !joined) return;
+    const own = party.memberDetails?.game === party.game ? party.memberDetails.players[data.user.id] : undefined;
+    void rememberGameContext(data.user.id, party.game, own ? memberPositions(own) : undefined);
+  }, [party, joined, data.user.id]);
   const pending = party?.pendingInvites || 0;
   const full = !!party && party.members.length >= party.capacity;
   const reserved = !!party && !party.invited && party.members.length + pending >= party.capacity;
   const privateParty = !!party && !party.is_open && !party.invited;
   const canJoin = !joined && !full && !reserved && !privateParty;
+  async function saveMemberDetail(detail: MemberGameDetails) {
+    if (!party || !memberPlayer || !joined || (!owner && memberPlayer.id !== data.user.id)) throw new Error("You can only change your own game details.");
+    if (demo) await savePreviewParty({ ...party, memberDetails: { game: party.game, players: { ...(party.memberDetails?.game === party.game ? party.memberDetails.players : {}), [memberPlayer.id]: detail } } });
+    else { await request(`/parties/${party.id}/member-details`, "PATCH", { userId: memberPlayer.id, detail }); await refresh(); }
+    if (memberPlayer.id === data.user.id) await rememberGameContext(data.user.id, party.game, memberPositions(detail));
+  }
   async function join() {
     if (!party || busy || !canJoin) return;
     setBusy(true); setError("");
@@ -53,6 +66,8 @@ export default function ConnectDiscord() {
     if (!party || !joined || busy) return;
     setBusy(true); setError("");
     try {
+      const own = party.memberDetails?.game === party.game ? party.memberDetails.players[data.user.id] : undefined;
+      await rememberGameContext(data.user.id, party.game, own ? memberPositions(own) : undefined);
       const url = normalizeDiscordLink(party.discord_url);
       if (!url) throw new Error("The party owner hasn’t added a Discord link yet.");
       await Linking.openURL(url);
@@ -75,7 +90,7 @@ export default function ConnectDiscord() {
           <Button title={full ? "Party full" : reserved ? "Spots reserved" : privateParty ? "Invitation required" : party.invited ? "Accept invitation" : "Join party"} disabled={!canJoin} busy={busy} onPress={() => void join()} />
         </>}
       </View>
-      {memberPlayer && <PartyMemberSheet key={`${memberPlayer.id}:${party.game}`} name={memberPlayer.name} game={party.game} detail={party.memberDetails?.game === party.game ? party.memberDetails.players[memberPlayer.id] : undefined} onClose={() => setMemberPlayer(null)} />}
+      {memberPlayer && <PartyMemberSheet key={`${memberPlayer.id}:${party.game}`} name={memberPlayer.name} game={party.game} detail={party.memberDetails?.game === party.game ? party.memberDetails.players[memberPlayer.id] : undefined} onClose={() => setMemberPlayer(null)} onSave={joined && (owner || memberPlayer.id === data.user.id) ? saveMemberDetail : undefined} />}
       <ErrorText message={error} />
       {!joined && !canJoin && <Button secondary title="Find another party" onPress={() => router.replace("/games")} />}
       {joined && <Pressable accessibilityRole="button" accessibilityLabel="Leave party" onPress={() => { setError(""); setConfirmLeave(true); }} style={s.leaveLink}><Text style={s.leaveLinkText}>Leave party</Text></Pressable>}

@@ -379,10 +379,21 @@ async function dispatch(req, b, url) {
     });
     return partyView(one("SELECT * FROM parties WHERE id=?", id));
   }
-  const m = route.match(/^\/parties\/([^/]+)(?:\/(join|leave|messages))?$/);
+  const m = route.match(/^\/parties\/([^/]+)(?:\/(join|leave|messages|member-details))?$/);
   if (m) {
     const p = one("SELECT * FROM parties WHERE id=?", m[1]);
     if (!p) fail(404, "Party no longer exists.");
+    if (m[2] === "member-details" && method === "PATCH") {
+      if (!member(p.id, u.id)) fail(403, "Join this party before choosing a position.");
+      const target = b.userId ?? u.id;
+      if (target !== u.id && p.owner !== u.id) fail(403, "You can only change your own game details.");
+      if (!member(p.id, target)) fail(400, "Choose a joined party member.");
+      let next;
+      try { next = normalizeMemberDetails({ game: p.game, players: { [target]: b.detail } }, p.game, [target]); } catch (e) { fail(400, e.message); }
+      const current = partyView(p).memberDetails || { game: p.game, players: {} };
+      run("UPDATE parties SET member_details=? WHERE id=?", JSON.stringify({ game: p.game, players: { ...current.players, ...next.players } }), p.id);
+      return partyView(one("SELECT * FROM parties WHERE id=?", p.id));
+    }
     if (!m[2] && method === "DELETE") {
       if (p.owner !== u.id) fail(403, "Only the party owner can delete this party.");
       run("DELETE FROM parties WHERE id=?", p.id);

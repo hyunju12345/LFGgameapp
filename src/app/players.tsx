@@ -1,3 +1,4 @@
+import { useRecommendations } from "../use-recommendations";
 import React, { useState } from "react";
 import { ImageBackground, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -13,13 +14,15 @@ import { InvitePlayerRow } from "../invite-picker";
 import { addDraftInvitee, useDraftInvitees } from "../party-invite-draft";
 import { Empty, ErrorText, colors, styles } from "../ui";
 export default function Players() {
-  const { game: gameId = "lol", draft = "", limit = "4" } = useLocalSearchParams<{ game: string; draft: string; limit: string }>();
+  const { game: selectedGame, draft = "", limit = "4" } = useLocalSearchParams<{ game: string; draft: string; limit: string }>();
+  const suggestions = useRecommendations(selectedGame);
+  const gameId = suggestions.game;
   const { game, error: gameError } = useResolvedGame(gameId);
-  const { data, demo, request, refresh } = useStore();
+  const { demo, request, refresh } = useStore();
   const invited = useDraftInvitees(draft);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  const players = data.users.filter(p => p.friendStatus !== "accepted" && (demo || p.game === gameId)).sort((a, b) => (b.match || 0) - (a.match || 0));
+  const players = suggestions.players.filter(p => p.friendStatus !== "accepted");
   async function add(player: Player) {
     if (draft) { addDraftInvitee(draft, player, Number(limit)); return; }
     if (demo) { router.push("/auth"); return; }
@@ -37,11 +40,12 @@ export default function Players() {
       </ImageBackground>
       <View style={s.content}>
         <ErrorText message={error || gameError} />
+        <Text style={styles.muted}>{suggestions.positions.length ? `Your positions: ${suggestions.positions.join(" / ")}` : "Set your position in your party for role-based recommendations."}{demo ? " · Preview matches" : ""}</Text>
         {!players.length && <Empty title="No teammates yet" detail="Players who choose this game will appear here." />}
         {players.map(player => <InvitePlayerRow key={player.id} player={player}
           selected={draft ? invited.some(p => p.id === player.id) : player.friendStatus === "pending" && !player.incoming}
           disabled={!!busy || (!!draft && invited.length >= Number(limit))}
-          onAdd={() => void add(player)} onProfile={() => router.push(`/friends/${player.id}`)} />)}
+          onAdd={() => void add(player)} onProfile={() => router.push({ pathname: "/friends/[id]", params: { id: player.id, game: gameId } })} />)}
       </View>
     </ScrollView>
   </SafeAreaView>;

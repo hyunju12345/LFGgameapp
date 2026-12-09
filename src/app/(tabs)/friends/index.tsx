@@ -1,3 +1,4 @@
+import { useRecommendations } from "../../../use-recommendations";
 import React, { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -13,7 +14,8 @@ export default function Friends() {
   const [pending, setPending] = useState("");
   const [error, setError] = useState("");
   const friends = data.users.filter(p => p.friendStatus === "accepted");
-  const others = data.users.filter(p => p.friendStatus !== "accepted" && !(p.friendStatus === "pending" && p.incoming));
+  const suggestions = useRecommendations();
+  const others = suggestions.players.filter(p => p.friendStatus !== "accepted" && !(p.friendStatus === "pending" && p.incoming));
   const previewDetails: Record<string, string> = {
     May: "Playing League of Legend", Jessica: "VALORANT • Lobby",
     Lemon: "Last seen 3h ago", Lia: "Last seen 3h ago",
