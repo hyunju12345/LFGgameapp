@@ -1,3 +1,5 @@
+import { PartyMemberSheet } from "../party-member-sheet";
+import type { Player } from "../data";
 import React, { useState } from "react";
 import { ActivityIndicator, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -12,6 +14,7 @@ export default function ConnectDiscord() {
   const { data, demo, request, refresh } = useStore();
   const previews = usePreviewParties();
   const party = (demo ? previews : data.parties).find(p => p.id === id);
+  const [memberPlayer, setMemberPlayer] = useState<Player | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [confirmLeave, setConfirmLeave] = useState(false);
@@ -62,7 +65,7 @@ export default function ConnectDiscord() {
       <GameBanner game={party.game} subtitle={party.mode} />
       {party.preferences && <View style={styles.card}><Text style={styles.label}>Party Preferences</Text><Text style={styles.text}>{goalLabels[party.preferences.goal]} · {microphoneLabels[party.preferences.microphone]}</Text><Text style={styles.muted}>{party.preferences.rounds === null ? "Flexible session" : `${party.preferences.rounds} planned round${party.preferences.rounds === 1 ? "" : "s"}`}</Text></View>}
       <View style={{ gap: 8 }}><Text style={styles.label}>Party members · {party.members.length}/{party.capacity}</Text><Text accessibilityLiveRegion="polite" style={styles.muted}>{party.members.length} joined · {pending} awaiting acceptance · {Math.max(0, party.capacity - party.members.length - pending)} open spots</Text></View>
-      <View style={[styles.row, { flexWrap: "wrap", gap: 16 }]}>{party.members.map(member => <View key={member.id} style={{ alignItems: "center", gap: 8 }}><Avatar name={member.name} /><Text style={styles.muted}>{member.name}</Text></View>)}</View>
+      <View style={[styles.row, { flexWrap: "wrap", gap: 16 }]}>{party.members.map(member => <Pressable key={member.id} accessibilityRole="button" accessibilityLabel={`View ${member.name} game details`} onPress={() => setMemberPlayer(member)} style={{ alignItems: "center", gap: 8 }}><Avatar name={member.name} /><Text style={styles.muted}>{member.name}</Text><Text numberOfLines={1} style={[styles.muted, { maxWidth: 72 }]}>{party.memberDetails?.game === party.game ? party.memberDetails.players[member.id]?.position || "Not set" : "Not set"}</Text></Pressable>)}</View>
       <View style={styles.card}>
         <Text style={styles.label}>Discord channel</Text>
         <Text style={styles.text}>{!party.discord_url ? owner ? "Add your server invite or channel link so your party can meet on Discord." : "The owner hasn’t connected a channel yet. You can stay in the party while they add one." : joined ? "Your party’s channel is ready. Continue to Discord to chat and use voice." : "Join the party to open its Discord channel."}</Text>
@@ -71,6 +74,7 @@ export default function ConnectDiscord() {
           <Button title={full ? "Party full" : reserved ? "Spots reserved" : privateParty ? "Invitation required" : party.invited ? "Accept invitation" : "Join party"} disabled={!canJoin} busy={busy} onPress={() => void join()} />
         </>}
       </View>
+      {memberPlayer && <PartyMemberSheet key={`${memberPlayer.id}:${party.game}`} name={memberPlayer.name} game={party.game} detail={party.memberDetails?.game === party.game ? party.memberDetails.players[memberPlayer.id] : undefined} onClose={() => setMemberPlayer(null)} />}
       <ErrorText message={error} />
       {!joined && !canJoin && <Button secondary title="Find another party" onPress={() => router.replace("/games")} />}
       {joined && <Pressable accessibilityRole="button" accessibilityLabel="Leave party" onPress={() => { setError(""); setConfirmLeave(true); }} style={s.leaveLink}><Text style={s.leaveLinkText}>Leave party</Text></Pressable>}

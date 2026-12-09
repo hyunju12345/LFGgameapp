@@ -17,6 +17,7 @@ export type Player = {
   compatibility?: { label: string; status: "match" | "partial" | "different" }[];
 };
 export type Party = {
+  memberDetails?: import("./party-member-details").PartyMemberDetails;
   preferences?: import("./party-preferences").PartyPreferences;
   id: string;
   owner: string;

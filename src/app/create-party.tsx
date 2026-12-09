@@ -1,3 +1,5 @@
+import { PartyMemberSheet } from "../party-member-sheet";
+import { normalizeMemberDetails } from "../party-member-details";
 import React, { useRef, useState } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -45,6 +47,8 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
   const draftInvitees = useDraftInvitees(draft);
   const [newPartyId] = useState(() => `created-${Date.now()}`);
   const [onlinePicker, setOnlinePicker] = useState(false);
+  const [memberPlayer, setMemberPlayer] = useState<Player | null>(null);
+  const [memberDetails, setMemberDetails] = useState(existingParty?.memberDetails);
   const [profilePlayer, setProfilePlayer] = useState<Player | null>(null);
   const [popover, setPopover] = useState({ left: 20, top: 300 });
   const params = useLocalSearchParams<{ game: string }>();
@@ -116,10 +120,12 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
     try { normalizePartyPreferences(preferences); } catch (e) { setError((e as Error).message); return; }
     let discordUrl: string;
     try { discordUrl = normalizeDiscordLink(discordLink); } catch (e) { setError((e as Error).message); return; }
+    const memberIds = baseMembers.map(member => member.id === "me" ? data.user.id : member.id);
+    const gameDetails = normalizeMemberDetails(memberDetails ? { ...memberDetails, players: Object.fromEntries(Object.entries(memberDetails.players).filter(([id]) => memberIds.includes(id))) } : undefined, game.id, memberIds);
     if (demo) {
       setBusy(true); setError("");
       try {
-        const party: Party = { preferences, discord_url: discordUrl, id: existingParty?.id || newPartyId, owner: data.user.id, name: name.trim(), game: game.id, gameInfo: { id: game.id, name: game.name, modes: game.modes, steamId: game.steamId, imageUrl: typeof game.image === "object" && "uri" in game.image ? game.image.uri : undefined }, mode, tags, capacity, is_open: open, active: existingParty?.active ?? true, status: existingParty?.status || "Ready to play", members: [...(existingParty?.members || baseMembers.map(member => ({ id: member.id === "me" ? data.user.id : member.id, name: member.id === "me" ? data.user.name : member.name, game: game.id, style: "Chill", rank: "Casual", online: true })))], pendingPlayers: [...pendingPlayers, ...invited], pendingInvites: pendingInvites + invited.length };
+        const party: Party = { memberDetails: gameDetails, preferences, discord_url: discordUrl, id: existingParty?.id || newPartyId, owner: data.user.id, name: name.trim(), game: game.id, gameInfo: { id: game.id, name: game.name, modes: game.modes, steamId: game.steamId, imageUrl: typeof game.image === "object" && "uri" in game.image ? game.image.uri : undefined }, mode, tags, capacity, is_open: open, active: existingParty?.active ?? true, status: existingParty?.status || "Ready to play", members: [...(existingParty?.members || baseMembers.map(member => ({ id: member.id === "me" ? data.user.id : member.id, name: member.id === "me" ? data.user.name : member.name, game: game.id, style: "Chill", rank: "Casual", online: true })))], pendingPlayers: [...pendingPlayers, ...invited], pendingInvites: pendingInvites + invited.length };
         await savePreviewParty({ ...party, members: [...new Map(party.members.map(member => [member.id, member])).values()] });
         clearInviteDraft(draft);
         router.replace({ pathname: "/connect-discord", params: { id: party.id, notice: existingParty ? "updated" : "created" } });
@@ -130,7 +136,7 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
     setBusy(true); setError("");
     try {
       const party = await request<Party>(existingParty ? `/parties/${existingParty.id}` : "/parties", existingParty ? "PATCH" : "POST", {
-        preferences, cancel_invitees: cancelledInvites, discord_url: discordUrl, name, game: game.id, mode, tags, capacity, is_open: open, invitees: invited.map(player => player.id),
+        memberDetails: gameDetails, preferences, cancel_invitees: cancelledInvites, discord_url: discordUrl, name, game: game.id, mode, tags, capacity, is_open: open, invitees: invited.map(player => player.id),
       });
       clearInviteDraft(draft);
       await refresh();
@@ -176,9 +182,10 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
               <Pressable accessibilityRole="button" disabled={capacity >= 10} onPress={() => setCapacity(v => Math.min(10, v + 1))} hitSlop={10}><Text style={[styles.link, capacity >= 10 && { opacity: .4 }]}>+ add spot</Text></Pressable>
             </View>
             <View ref={memberAnchor} collapsable={false}><ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.membersCard} contentContainerStyle={s.members}>
-              {members.map((member, index) => <Pressable key={member.id} accessibilityRole="button" accessibilityLabel={`View ${member.name} profile`} onPress={() => setProfilePlayer(member.id === "me" ? data.user : data.users.find(player => player.id === member.id) || existingParty?.members.find(player => player.id === member.id) || invited.find(player => player.id === member.id) || { id: member.id, name: member.name, game: game.id, online: false, style: "Not provided", rank: "Not provided" })} style={s.member}>
+              {members.map((member, index) => <Pressable key={member.id} accessibilityRole="button" accessibilityLabel={`View ${member.name} game details`} onPress={() => setMemberPlayer(member.id === "me" ? data.user : data.users.find(player => player.id === member.id) || existingParty?.members.find(player => player.id === member.id) || invited.find(player => player.id === member.id) || { id: member.id, name: member.name, game: game.id, online: false, style: "Not provided", rank: "Not provided" })} style={s.member}>
                 <View><Avatar name={index === 0 ? data.user.name : member.name} source={member.image} size={48} />{index === 0 && <View style={s.crown}><SvgUri uri={crown} width={13} height={10} /></View>}</View>
                 <Text style={s.memberName}>{member.name}</Text>
+                {!!selectedGame && <Text numberOfLines={1} style={[styles.muted, { maxWidth: 72, textAlign: "center" }]}>{memberDetails?.game === game.id ? memberDetails.players[member.id === "me" ? data.user.id : member.id]?.position || "Not set" : "Not set"}</Text>}
               </Pressable>)}
               {Array.from({ length: Math.max(0, capacity - members.length - pendingInvites - invited.length) }, (_, index) => <Pressable key={`invite-${index}`} accessibilityRole="button" accessibilityLabel="Invite player" accessibilityHint="Tap to invite. Hold to remove this spot." delayLongPress={500} onPressIn={() => { heldSpot.current = false; }} onLongPress={() => { heldSpot.current = true; openMemberMenu("remove-spot"); }} onPress={() => { if (!heldSpot.current) openMemberMenu("invite"); }} style={s.member}>
                 <View style={s.inviteCircle}><SvgUri uri={plus} width={16} height={16} /></View>
@@ -261,6 +268,8 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
         </View>
       </Modal>
       <PartyGamePicker visible={gamePicker} onClose={() => setGamePicker(false)} onSelect={next => { setSelectedGame(next.id); setMode(next.modes[0]); }} />
+      {memberPlayer && selectedGame && <PartyMemberSheet key={`${memberPlayer.id}:${game.id}`} name={memberPlayer.name} game={game.id} detail={memberDetails?.game === game.id ? memberDetails.players[memberPlayer.id] : undefined} onClose={() => setMemberPlayer(null)} onSave={value => setMemberDetails(current => ({ game: game.id, players: { ...(current?.game === game.id ? current.players : {}), [memberPlayer.id]: value } }))} onProfile={() => { setProfilePlayer(memberPlayer); setMemberPlayer(null); }} />}
+      {memberPlayer && !selectedGame && <Modal visible animationType="slide" onRequestClose={() => setMemberPlayer(null)}><RecommendedProfile player={memberPlayer} onBack={() => setMemberPlayer(null)} /></Modal>}
       <Modal visible={!!profilePlayer} animationType="slide" onRequestClose={() => setProfilePlayer(null)}>{profilePlayer && <RecommendedProfile player={profilePlayer} onBack={() => setProfilePlayer(null)} />}</Modal>
       <OnlineFriendsPicker visible={onlinePicker} players={onlineFriends.filter(player => !baseMembers.some(member => member.id === player.id) && !pendingPlayers.some(pending => pending.id === player.id))} selected={invited} full={invited.length >= limit} onClose={() => setOnlinePicker(false)} onAdd={player => addDraftInvitee(draft, player, limit)} />
 

@@ -199,13 +199,16 @@ test("two real accounts: friendship, private data, party capacity, chat, persist
   const editable = await req("/parties", at, "POST", { name: "Editable party", game: "lol", mode: "ARAM", tags: ["Chill"], capacity: 3, is_open: false, invitees: [b.data.user.id, c.data.user.id] });
   const editableId = editable.data.id;
   await req(`/parties/${editableId}/join`, bt, "POST");
-  const update = { preferences: { goal: "competitive", microphone: "required", rounds: 3 }, discord_url: "https://discord.com/channels/123/456", name: "Updated squad", game: "valorant", mode: "Unrated", tags: ["For fun"], capacity: 3, is_open: false };
+  const update = { memberDetails: { game: "valorant", players: { [a.data.user.id]: { position: "Controller", character: "Omen" }, [b.data.user.id]: { position: "Sentinel", character: "Sage" } } }, preferences: { goal: "competitive", microphone: "required", rounds: 3 }, discord_url: "https://discord.com/channels/123/456", name: "Updated squad", game: "valorant", mode: "Unrated", tags: ["For fun"], capacity: 3, is_open: false };
   assert.equal((await req(`/parties/${editableId}`, bt, "PATCH", update)).status, 403);
   assert.equal((await req(`/parties/${editableId}`, at, "PATCH", { ...update, capacity: 1 })).status, 400);
   assert.equal((await req(`/parties/${editableId}`, at, "PATCH", { ...update, capacity: 2 })).status, 400);
   const edited = await req(`/parties/${editableId}`, at, "PATCH", update);
   assert.equal(edited.status, 200);
   assert.equal(edited.data.name, "Updated squad");
+  assert.deepEqual(edited.data.memberDetails, update.memberDetails);
+  assert.deepEqual((await req("/bootstrap", bt)).data.parties.find(p => p.id === editableId).memberDetails, update.memberDetails);
+  assert.equal((await req(`/parties/${editableId}`, at, "PATCH", { ...update, memberDetails: { game: "valorant", players: { outsider: { position: "Duelist", character: "Jett" } } } })).status, 400);
   assert.deepEqual(edited.data.preferences, update.preferences);
   assert.deepEqual((await req("/bootstrap", bt)).data.parties.find(p => p.id === editableId).preferences, update.preferences);
   assert.equal((await req(`/parties/${editableId}`, at, "PATCH", { ...update, preferences: { ...update.preferences, rounds: 0 } })).status, 400);

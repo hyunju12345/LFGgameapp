@@ -1,3 +1,4 @@
+import { normalizeMemberDetails } from "../src/party-member-details.ts";
 import { normalizePartyPreferences } from "../src/party-preferences.ts";
 import http from "node:http";
 import { normalizeDiscordLink } from "../src/discord-link.ts";
@@ -83,8 +84,10 @@ const profile = (u) => ({
 const member = (party, user) =>
   one("SELECT 1 FROM members WHERE party_id=? AND user_id=?", party, user);
 if (!all("PRAGMA table_info(parties)").some(column => column.name === "preferences")) db.exec("ALTER TABLE parties ADD COLUMN preferences TEXT");
+if (!all("PRAGMA table_info(parties)").some(column => column.name === "member_details")) db.exec("ALTER TABLE parties ADD COLUMN member_details TEXT");
 const partyView = (p) => ({
   ...p,
+  memberDetails: p.member_details ? { game: p.game, players: Object.fromEntries(Object.entries(JSON.parse(p.member_details).game === p.game ? JSON.parse(p.member_details).players : {}).filter(([id]) => member(p.id, id))) } : undefined,
   preferences: p.preferences ? JSON.parse(p.preferences) : undefined,
   pendingPlayers: all("SELECT u.* FROM users u JOIN party_invites i ON i.user_id=u.id WHERE i.party_id=?", p.id).map(profile),
   pendingInvites: one("SELECT count(*) AS n FROM party_invites WHERE party_id=?", p.id).n,
@@ -353,6 +356,8 @@ async function dispatch(req, b, url) {
     try { discordUrl = normalizeDiscordLink(b.discord_url); } catch (e) { fail(400, e.message); }
     let preferences;
     try { preferences = normalizePartyPreferences(b.preferences); } catch (e) { fail(400, e.message); }
+    let memberDetails;
+    try { memberDetails = normalizeMemberDetails(b.memberDetails, b.game, [u.id]); } catch (e) { fail(400, e.message); }
     const id = randomUUID();
     transaction(() => {
       run(
@@ -367,6 +372,7 @@ async function dispatch(req, b, url) {
         b.is_open ? 1 : 0,
       );
       run("UPDATE parties SET discord_url=?,preferences=? WHERE id=?", discordUrl, JSON.stringify(preferences), id);
+      run("UPDATE parties SET member_details=? WHERE id=?", JSON.stringify(memberDetails), id);
       run("INSERT INTO members VALUES(?,?)", id, u.id);
       run("INSERT OR REPLACE INTO current_parties VALUES(?,?)", u.id, id);
       invitees.forEach(userId => run("INSERT INTO party_invites VALUES(?,?)", id, userId));
@@ -391,6 +397,8 @@ async function dispatch(req, b, url) {
       const name = text(b.name, 2, 50, "Party name");
       if (!games.has(b.game) && !one("SELECT 1 FROM game_catalog WHERE id=?", b.game)) fail(400, "Choose a game from your library.");
       const mode = text(b.mode, 2, 50, "Game mode");
+      let memberDetails;
+      try { memberDetails = normalizeMemberDetails(b.memberDetails ?? partyView(p).memberDetails, b.game, all("SELECT user_id FROM members WHERE party_id=?", p.id).map(row => row.user_id)); } catch (e) { fail(400, e.message); }
       const size = one("SELECT COUNT(*) AS n FROM members WHERE party_id=?", p.id).n;
       if (!Number.isInteger(b.capacity) || b.capacity < Math.max(1, size) || b.capacity > 10) fail(400, "Keep enough spots for current members (up to 10).");
       if (!Array.isArray(b.tags) || b.tags.length > 5 || b.tags.some(tag => typeof tag !== "string" || tag.length > 30)) fail(400, "Choose up to 5 playstyles.");
@@ -401,6 +409,7 @@ async function dispatch(req, b, url) {
       const pending = new Set([...all("SELECT user_id FROM party_invites WHERE party_id=?", p.id).map(row => row.user_id).filter(id => !cancelled.includes(id)), ...invitees].filter(id => !member(p.id, id)));
       if (pending.size > b.capacity - size) fail(400, "Keep enough spots for invited players.");
       transaction(() => {
+        run("UPDATE parties SET member_details=? WHERE id=?", JSON.stringify(memberDetails), p.id);
         cancelled.forEach(id => run("DELETE FROM party_invites WHERE party_id=? AND user_id=?", p.id, id));
         run("UPDATE parties SET discord_url=?,preferences=? WHERE id=?", discordUrl, JSON.stringify(preferences), p.id);
         run("UPDATE parties SET name=?,game=?,mode=?,tags=?,capacity=?,is_open=? WHERE id=?", name, b.game, mode, JSON.stringify(b.tags), b.capacity, b.is_open ? 1 : 0, p.id);
