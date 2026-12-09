@@ -104,9 +104,9 @@ export default function ConnectDiscord() {
       </View>
       <View style={styles.card}>
         <Text style={styles.label}>Discord channel</Text>
-        <Text style={styles.text}>{!party.discord_url ? owner ? "Add your server invite or channel link so your party can meet on Discord." : "The owner hasn’t connected a channel yet. You can stay in the party while they add one." : joined ? "Your party’s channel is ready. Continue to Discord to chat and use voice." : "Join the party to open its Discord channel."}</Text>
+        <Text style={styles.text}>{!party.discord_url ? owner ? "Add your server invite or channel link so your party can meet on Discord." : "Discord link not added yet." : joined ? "Your party’s channel is ready. Continue to Discord to chat and use voice." : "Join the party to open its Discord channel."}</Text>
         {joined ? party.discord_url ? <Button title="Connect to Discord" busy={busy} onPress={() => void connect()} /> : owner ? <Button title="Add Discord link" onPress={() => router.push({ pathname: "/party/[id]", params: { id: party.id, ...(fromHome ? { fromHome: "1" } : {}) } })} /> : <Button title="Waiting for Discord link" disabled onPress={() => {}} /> : <>
-          <Text style={styles.muted}>{full ? "This party is full. Choose another party." : reserved ? "The remaining spots are reserved for invited players." : privateParty ? "This party is private. Request to join and wait for the owner’s approval." : party.invited ? "You’re invited. Accept to join this party." : "There’s room for you. Join to meet your teammates."}</Text>
+          <Text style={styles.muted}>{full ? "This party is full. Choose another party." : reserved ? "The remaining spots are reserved for invited players." : privateParty ? "Private party · Approval required" : party.invited ? "You’re invited. Accept to join this party." : "There’s room for you. Join to meet your teammates."}</Text>
           <Button title={full ? "Party full" : reserved ? "Spots reserved" : privateParty ? party.requested ? "Request pending" : "Request to Join" : party.invited ? "Accept invitation" : "Join party"} disabled={full || reserved || !!party.requested} busy={busy} onPress={() => void (privateParty ? askToJoin() : join())} />
         </>}
       </View>
