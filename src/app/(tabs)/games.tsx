@@ -1,3 +1,4 @@
+import { JoinRequests } from "../../join-requests";
 import { SearchField } from "../../search-field";
 import React, { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -22,6 +23,7 @@ export default function Parties() {
     <View style={s.header}><Text style={styles.title}>Parties</Text></View>
     <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
       <SearchField accessibilityLabel="Search parties" value={query} onChangeText={setQuery} />
+      <JoinRequests />
       <View style={{ gap: 16 }}>{filtered.map(party => <ActivePartyCard key={party.id} party={{ ...party, active: demo ? party.active : party.id === data.currentPartyId }} demo={demo} compact />)}</View>
       {!filtered.length && <Empty title={query ? "No matching parties" : "No parties yet"} detail={query ? "Try a party or game name." : "Create your first party with Make Party below, or accept an invitation from Notifications."} />}
     </ScrollView>

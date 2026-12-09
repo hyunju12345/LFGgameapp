@@ -17,18 +17,20 @@ function recommendationReason(player: Player, context: MatchContext, sameStyle: 
   const hours = preferences.find(value => /\d{1,2}:\d{2}.*\d{1,2}:\d{2}/.test(value));
   const voice = preferences.includes("Voice chat") ? "enjoys voice chat" : preferences.includes("No mic") ? "prefers games without voice chat" : "";
   const casual = /chill|casual|fun/i.test(player.style);
-  const goal = /competitive/i.test(player.style) ? "Enjoys competitive games" : casual ? "Enjoys relaxed games" : "Plays the same game";
-  if (hours && voice) return `${goal}; ${hours} · ${voice}.`;
-  if (hours) return `${goal} and usually plays ${hours}.`;
-  if (voice) return `${goal} and ${voice}.`;
+  const goalLabel = /competitive/i.test(player.style) ? "Competitive play" : casual ? "Casual play" : "Same game";
+  const voiceLabel = voice ? preferences.includes("No mic") ? "No mic" : "Voice chat" : "";
+  const hourStart = hours ? Number(hours.split(":")[0]) : undefined;
+  const schedule = hourStart === undefined ? "" : hourStart >= 22 ? "Late-night player" : hourStart >= 17 ? "Evening player" : "Daytime player";
+  if (voiceLabel) return `${schedule || goalLabel} · ${voiceLabel}`;
+  if (schedule) return `${goalLabel} · ${schedule.replace(" player", "")}`;
   const sameRank = player.game === context.game && context.rank && !/casual|unranked|unknown/i.test(context.rank) && player.rank === context.rank;
-  if (sameRank) return `Similar rank and ${sameStyle ? "a similar approach to gaming" : "a different playstyle to explore"}.`;
-  if (roleMatch) return `${sameStyle ? "Similar playstyle" : "Different playstyles"} · ${roleReason}.`;
-  return `${goal}${player.online ? " and is online now" : ""}.`;
+  if (sameRank) return "Similar rank · Shared game";
+  if (roleMatch && sameStyle) return "Similar style · Roles fit";
+  return `${goalLabel} · ${player.online ? "Online now" : "Shared game"}`;
 }
 export function contextualPlayer(player: Player, context: MatchContext, parties: Party[], demo = false): Player | null {
   const knownParty = parties.find(p => p.game === context.game && p.members.some(m => m.id === player.id));
-  const sample = demo ? demoProfiles[player.id]?.[context.game] : undefined;
+  const sample = demo ? demoProfiles[player.id]?.[context.game] ?? (player.game === context.game ? player.demoRoles : undefined) : undefined;
   if (demo && demoProfiles[player.id] && sample === undefined && !knownParty) return null;
   if (sample === undefined && player.game !== context.game && !knownParty) return null;
   const detail = knownParty?.memberDetails?.game === context.game ? knownParty.memberDetails.players[player.id] : undefined;

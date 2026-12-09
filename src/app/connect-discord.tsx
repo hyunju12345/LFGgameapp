@@ -1,3 +1,7 @@
+import { Asset } from "expo-asset";
+import { SvgUri } from "react-native-svg";
+import { withoutPartyMember } from "../party-members";
+import { JoinRequests } from "../join-requests";
 import { rememberGameContext } from "../recommendation-memory";
 import type { MemberGameDetails } from "../party-member-details";
 import { memberPositionSummary, memberPositions } from "../party-member-details";
@@ -13,7 +17,7 @@ import { normalizeDiscordLink } from "../discord-link";
 import { Avatar, Button, Empty, ErrorText, GameBanner, Screen, colors, styles } from "../ui";
 import { goalLabels, microphoneLabels } from "../party-preferences";
 export default function ConnectDiscord() {
-  const { id, notice, fromHome } = useLocalSearchParams<{ id: string; notice?: string; fromHome?: string }>();
+  const { id, notice, fromHome, requests } = useLocalSearchParams<{ id: string; notice?: string; fromHome?: string; requests?: string }>();
   const { data, demo, request, refresh } = useStore();
   const previews = usePreviewParties();
   const party = (demo ? previews : data.parties).find(p => p.id === id);
@@ -39,11 +43,24 @@ export default function ConnectDiscord() {
     else { await request(`/parties/${party.id}/member-details`, "PATCH", { userId: memberPlayer.id, detail }); await refresh(); }
     if (memberPlayer.id === data.user.id) await rememberGameContext(data.user.id, party.game, memberPositions(detail));
   }
+  async function removeMember() {
+    if (!party || !memberPlayer) return;
+    if (demo) await savePreviewParty(withoutPartyMember(party, memberPlayer.id, data.user.id));
+    else { await request(`/parties/${party.id}/members/${memberPlayer.id}`, "DELETE"); await refresh(); }
+  }
+  async function askToJoin() {
+    if (!party || busy || party.requested) return;
+    setBusy(true); setError("");
+    try {
+      if (demo) await savePreviewParty({ ...party, requested: true, joinRequests: [...(party.joinRequests || []), data.user] });
+      else { await request(`/parties/${party.id}/requests`, "POST"); await refresh(); }
+    } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+  }
   async function join() {
     if (!party || busy || !canJoin) return;
     setBusy(true); setError("");
     try {
-      if (demo) await savePreviewParty({ ...party, members: [...party.members, data.user], pendingPlayers: party.pendingPlayers?.filter(player => player.id !== data.user.id), pendingInvites: party.invited ? Math.max(0, pending - 1) : pending, invited: false, active: true });
+      if (demo) await savePreviewParty({ ...party, requested: false, members: [...party.members, data.user], pendingPlayers: party.pendingPlayers?.filter(player => player.id !== data.user.id), pendingInvites: party.invited ? Math.max(0, pending - 1) : pending, invited: false, active: true });
       else { await request(`/parties/${party.id}/join`, "POST"); await refresh(); }
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
@@ -78,19 +95,22 @@ export default function ConnectDiscord() {
     {!party ? <><Empty title="Party unavailable" detail="This party may have closed. Choose another party." /><Button title="View parties" onPress={() => router.replace(fromHome ? "/" : "/games")} /></> : <>
       {(notice === "created" || notice === "updated") && <Text accessibilityLiveRegion="polite" style={styles.muted}>{notice === "created" ? "Party created. Your squad is ready to get started." : "Changes saved."}</Text>}
       <View style={styles.spread}><Text style={[styles.title, { flex: 1 }]}>{party.name}</Text><TeamPartyOptions party={party} fromHome={!!fromHome} onDeleted={() => router.replace(fromHome ? "/" : "/games")} /></View>
+      {owner && <JoinRequests partyId={party.id} initiallyExpanded={requests === "1"} />}
       <GameBanner game={party.game} subtitle={party.mode} />
       {party.preferences && <View style={styles.card}><Text style={styles.label}>Party Preferences</Text><Text style={styles.text}>{goalLabels[party.preferences.goal]} · {microphoneLabels[party.preferences.microphone]}</Text><Text style={styles.muted}>{party.preferences.rounds === null ? "Flexible session" : `${party.preferences.rounds} planned round${party.preferences.rounds === 1 ? "" : "s"}`}</Text></View>}
       <View style={{ gap: 8 }}><Text style={[styles.label, styles.cardTextInset]}>Party members · {party.members.length}/{party.capacity}</Text><Text accessibilityLiveRegion="polite" style={[styles.muted, styles.cardTextInset]}>{party.members.length} joined · {pending} awaiting acceptance · {Math.max(0, party.capacity - party.members.length - pending)} open spots</Text></View>
-      <View style={[styles.row, { flexWrap: "wrap", gap: 16 }]}>{party.members.map(member => <Pressable key={member.id} accessibilityRole="button" accessibilityLabel={`View ${member.name} game details`} onPress={() => setMemberPlayer(member)} style={{ alignItems: "center", gap: 8 }}><Avatar name={member.name} /><Text style={styles.muted}>{member.name}</Text><Text numberOfLines={1} style={[styles.muted, { maxWidth: 72 }]}>{party.memberDetails?.game === party.game ? memberPositionSummary(party.memberDetails.players[member.id]) : "Not set"}</Text></Pressable>)}</View>
+      <View style={[styles.row, { flexWrap: "wrap", gap: 16, alignItems: "flex-start" }]}>{party.members.map(member => <Pressable key={member.id} accessibilityRole="button" accessibilityLabel={`View ${member.name} game details`} onPress={() => setMemberPlayer(member)} style={{ width: 48, alignItems: "center", gap: 8 }}><Avatar name={member.name} /><Text style={styles.muted}>{member.name}</Text><Text numberOfLines={1} style={[styles.muted, { maxWidth: 72 }]}>{party.memberDetails?.game === party.game ? memberPositionSummary(party.memberDetails.players[member.id]) : "Not set"}</Text></Pressable>)}
+        {owner && Array.from({ length: Math.max(0, party.capacity - party.members.length - pending) }, (_, index) => <Pressable key={`empty-${index}`} accessibilityRole="button" accessibilityLabel="Invite player" onPress={() => router.push({ pathname: "/party/[id]", params: { id: party.id, invite: "1", ...(fromHome ? { fromHome: "1" } : {}) } })} style={{ width: 48, alignItems: "center", gap: 8 }}><View style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderStyle: "dashed", borderColor: "#959595", alignItems: "center", justifyContent: "center" }}><SvgUri uri={Asset.fromModule(require("../../assets/figma/c54d1.svg")).uri} width={16} height={16} /></View><Text style={styles.muted}>Invite</Text></Pressable>)}
+      </View>
       <View style={styles.card}>
         <Text style={styles.label}>Discord channel</Text>
         <Text style={styles.text}>{!party.discord_url ? owner ? "Add your server invite or channel link so your party can meet on Discord." : "The owner hasn’t connected a channel yet. You can stay in the party while they add one." : joined ? "Your party’s channel is ready. Continue to Discord to chat and use voice." : "Join the party to open its Discord channel."}</Text>
         {joined ? party.discord_url ? <Button title="Connect to Discord" busy={busy} onPress={() => void connect()} /> : owner ? <Button title="Add Discord link" onPress={() => router.push({ pathname: "/party/[id]", params: { id: party.id, ...(fromHome ? { fromHome: "1" } : {}) } })} /> : <Button title="Waiting for Discord link" disabled onPress={() => {}} /> : <>
-          <Text style={styles.muted}>{full ? "This party is full. Choose another party." : reserved ? "The remaining spots are reserved for invited players." : privateParty ? "This party is private. Ask the owner for an invitation." : party.invited ? "You’re invited. Accept to join this party." : "There’s room for you. Join to meet your teammates."}</Text>
-          <Button title={full ? "Party full" : reserved ? "Spots reserved" : privateParty ? "Invitation required" : party.invited ? "Accept invitation" : "Join party"} disabled={!canJoin} busy={busy} onPress={() => void join()} />
+          <Text style={styles.muted}>{full ? "This party is full. Choose another party." : reserved ? "The remaining spots are reserved for invited players." : privateParty ? "This party is private. Request to join and wait for the owner’s approval." : party.invited ? "You’re invited. Accept to join this party." : "There’s room for you. Join to meet your teammates."}</Text>
+          <Button title={full ? "Party full" : reserved ? "Spots reserved" : privateParty ? party.requested ? "Request pending" : "Request to Join" : party.invited ? "Accept invitation" : "Join party"} disabled={full || reserved || !!party.requested} busy={busy} onPress={() => void (privateParty ? askToJoin() : join())} />
         </>}
       </View>
-      {memberPlayer && <PartyMemberSheet key={`${memberPlayer.id}:${party.game}`} name={memberPlayer.name} game={party.game} detail={party.memberDetails?.game === party.game ? party.memberDetails.players[memberPlayer.id] : undefined} onClose={() => setMemberPlayer(null)} onSave={joined && (owner || memberPlayer.id === data.user.id) ? saveMemberDetail : undefined} />}
+      {memberPlayer && <PartyMemberSheet key={`${memberPlayer.id}:${party.game}`} name={memberPlayer.name} game={party.game} detail={party.memberDetails?.game === party.game ? party.memberDetails.players[memberPlayer.id] : undefined} onClose={() => setMemberPlayer(null)} onProfile={() => { const selected = memberPlayer; setMemberPlayer(null); router.push(selected.id === data.user.id ? "/profile" : { pathname: "/friends/[id]", params: { id: selected.id, fromInvite: "1" } }); }} onRemove={owner && memberPlayer.id !== data.user.id ? removeMember : undefined} onSave={joined && (owner || memberPlayer.id === data.user.id) ? saveMemberDetail : undefined} />}
       <ErrorText message={error} />
       {!joined && !canJoin && <Button secondary title="Find another party" onPress={() => router.replace(fromHome ? "/" : "/games")} />}
       {joined && <Pressable accessibilityRole="button" accessibilityLabel="Leave party" onPress={() => { setError(""); setConfirmLeave(true); }} style={s.leaveLink}><Text style={s.leaveLinkText}>Leave party</Text></Pressable>}

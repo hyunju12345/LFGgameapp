@@ -24,7 +24,7 @@ export function InvitePlayerRow({ player, onlineList = false, selected = false, 
   const body = <><View style={{ width: 48, height: 48 }}><Avatar name={player.name} size={48} source={onlineList ? invitePhotos[player.name] : undefined} />
     {player.online && <View style={s.dot}><SvgUri uri={Asset.fromModule(onlineList ? require("../assets/figma/e8931.svg") : require("../assets/figma/85772.svg")).uri} width={12} height={12} /></View>}</View>
     <View style={{ flex: 1, gap: 4 }}><View style={[styles.row, { gap: 8, flexWrap: "wrap" }]}><Text style={s.name}>{player.name}</Text>{!onlineList && player.match !== undefined && <Text style={s.match}>{player.match}% match</Text>}</View>
-      <Text numberOfLines={2} style={s.reason}>{player.reason || "Same game"}</Text></View></>;
+      <Text numberOfLines={1} style={s.reason}>{player.reason || "Same game"}</Text></View></>;
   return <View style={[s.row, onlineList && { backgroundColor: "black" }]}>
     {onProfile ? <Pressable accessibilityRole="button" accessibilityLabel={`${player.name} profile`} onPress={onProfile} style={[styles.row, { flex: 1, gap: 12 }]}>{body}</Pressable> : <View style={[styles.row, { flex: 1, gap: 12 }]}>{body}</View>}
     <Pressable accessibilityRole="button" accessibilityLabel={`${selected && onRemove ? "Remove" : selected ? "Added" : "Add"} ${player.name}`} accessibilityState={{ disabled: disabled || (selected && !onRemove) }} disabled={disabled || (selected && !onRemove)} onPress={selected && onRemove ? onRemove : onAdd} style={s.add}>

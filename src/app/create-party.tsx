@@ -1,3 +1,4 @@
+import { withoutPartyMember } from "../party-members";
 import { rememberGameContext, useRecommendationMemory } from "../recommendation-memory";
 import { PartyMemberSheet } from "../party-member-sheet";
 import { normalizeMemberDetails, memberPositionSummary, memberPositions } from "../party-member-details";
@@ -51,7 +52,7 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
   const [memberDetails, setMemberDetails] = useState(existingParty?.memberDetails);
   const [profilePlayer, setProfilePlayer] = useState<Player | null>(null);
   const [popover, setPopover] = useState({ left: 20, top: 300 });
-  const params = useLocalSearchParams<{ game: string; invitee?: string; fromHome?: string }>();
+  const params = useLocalSearchParams<{ game: string; invitee?: string; fromHome?: string; invite?: string }>();
   const [selectedGame, setSelectedGame] = useState(existingParty?.game || params.game || "");
   const [gamePicker, setGamePicker] = useState(false);
   const { game, error: gameError } = useResolvedGame(selectedGame);
@@ -94,9 +95,10 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
   const { data, demo, request, refresh } = useStore();
   const remembered = useRecommendationMemory(data.user.id);
   useEffect(() => { if (selectedGame) void rememberGameContext(data.user.id, selectedGame); }, [data.user.id, selectedGame]);
-  const baseMembers = existingParty ? [...existingParty.members].sort((a, b) => Number(b.id === data.user.id) - Number(a.id === data.user.id)).map(member => ({ id: member.id === data.user.id ? "me" : member.id, name: member.id === data.user.id ? "Me" : member.name, image: demo ? member.id === data.user.id ? require("../../assets/figma/0ae32.png") : member.id === "ian" ? require("../../assets/figma/1d51b.png") : member.id === "martin" ? require("../../assets/figma/fc5bb.png") : invitePhotos[member.name] : undefined })) : demo
+  const [removedMembers, setRemovedMembers] = useState<string[]>([]);
+  const baseMembers = ( existingParty ? [...existingParty.members].sort((a, b) => Number(b.id === data.user.id) - Number(a.id === data.user.id)).map(member => ({ id: member.id === data.user.id ? "me" : member.id, name: member.id === data.user.id ? "Me" : member.name, image: demo ? member.id === data.user.id ? require("../../assets/figma/0ae32.png") : member.id === "ian" ? require("../../assets/figma/1d51b.png") : member.id === "martin" ? require("../../assets/figma/fc5bb.png") : invitePhotos[member.name] : undefined })) : demo
     ? [{ id: "me", name: "Me", image: require("../../assets/figma/0ae32.png") }, { id: "ian", name: "Ian", image: require("../../assets/figma/1d51b.png") }, { id: "martin", name: "Martin", image: require("../../assets/figma/fc5bb.png") }]
-    : [{ id: "me", name: "Me", image: undefined }];
+    : [{ id: "me", name: "Me", image: undefined }]).filter(member => !removedMembers.includes(member.id));
 
   const effectiveMemberDetails = memberDetails?.game === game.id ? memberDetails : { game: game.id, players: {} };
   const rememberedOwnPositions = remembered.positions[game.id];
@@ -107,6 +109,22 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
   const limit = Math.max(0, capacity - baseMembers.length - pendingInvites);
   function openInviteScreen() {
     router.push({ pathname: "/players", params: { game: selectedGame || "", draft, limit: String(limit), excluded: JSON.stringify([...members.map(member => member.id === "me" ? data.user.id : member.id), ...pendingPlayers.map(player => player.id)]) } });
+  }
+  const autoInvited = useRef(false);
+  useEffect(() => {
+    if (params.invite === "1" && !autoInvited.current && limit > 0) {
+      autoInvited.current = true;
+      router.push({ pathname: "/players", params: { game: selectedGame || "", draft, limit: String(limit), excluded: JSON.stringify(baseMembers.map(member => member.id === "me" ? data.user.id : member.id)) } });
+    }
+  }, [params.invite, limit, selectedGame, draft, baseMembers, data.user.id]);
+  async function removeMember() {
+    if (!memberPlayer || memberPlayer.id === data.user.id) return;
+    if (existingParty) {
+      if (demo) await savePreviewParty(withoutPartyMember(existingParty, memberPlayer.id, data.user.id));
+      else { await request(`/parties/${existingParty.id}/members/${memberPlayer.id}`, "DELETE"); await refresh(); }
+    }
+    setRemovedMembers(current => [...current, memberPlayer.id]);
+    setMemberDetails(current => current ? { ...current, players: Object.fromEntries(Object.entries(current.players).filter(([id]) => id !== memberPlayer.id)) } : current);
   }
   const seededInvitee = useRef<string | undefined>(undefined);
   useEffect(() => {
@@ -136,7 +154,7 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
     if (demo) {
       setBusy(true); setError("");
       try {
-        const party: Party = { memberDetails: gameDetails, preferences, discord_url: discordUrl, id: existingParty?.id || newPartyId, owner: data.user.id, name: name.trim(), game: game.id, gameInfo: { id: game.id, name: game.name, modes: game.modes, steamId: game.steamId, imageUrl: typeof game.image === "object" && "uri" in game.image ? game.image.uri : undefined }, mode, tags, capacity, is_open: open, active: existingParty?.active ?? true, status: existingParty?.status || "Ready to play", members: [...(existingParty?.members || baseMembers.map(member => ({ id: member.id === "me" ? data.user.id : member.id, name: member.id === "me" ? data.user.name : member.name, game: game.id, style: "Chill", rank: "Casual", online: true })))], pendingPlayers: [...pendingPlayers, ...invited], pendingInvites: pendingInvites + invited.length };
+        const party: Party = { ...existingParty, memberDetails: gameDetails, preferences, discord_url: discordUrl, id: existingParty?.id || newPartyId, owner: data.user.id, name: name.trim(), game: game.id, gameInfo: { id: game.id, name: game.name, modes: game.modes, steamId: game.steamId, imageUrl: typeof game.image === "object" && "uri" in game.image ? game.image.uri : undefined }, mode, tags, capacity, is_open: open, active: existingParty?.active ?? true, status: existingParty?.status || "Ready to play", members: [...(existingParty?.members.filter(member => !removedMembers.includes(member.id)) || baseMembers.map(member => ({ id: member.id === "me" ? data.user.id : member.id, name: member.id === "me" ? data.user.name : member.name, game: game.id, style: "Chill", rank: "Casual", online: true })))], pendingPlayers: [...pendingPlayers, ...invited], pendingInvites: pendingInvites + invited.length };
         await savePreviewParty({ ...party, members: [...new Map(party.members.map(member => [member.id, member])).values()] });
         clearInviteDraft(draft);
         router.replace({ pathname: "/connect-discord", params: { id: party.id, notice: existingParty ? "updated" : "created", ...(params.fromHome ? { fromHome: "1" } : {}) } });
@@ -277,7 +295,7 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
         </View>
       </Modal>
       <PartyGamePicker visible={gamePicker} onClose={() => setGamePicker(false)} onSelect={next => { setSelectedGame(next.id); setMode(next.modes[0]); }} />
-      {memberPlayer && selectedGame && <PartyMemberSheet key={`${memberPlayer.id}:${game.id}`} name={memberPlayer.name} game={game.id} detail={visibleMemberDetails.players[memberPlayer.id]} onClose={() => setMemberPlayer(null)} onSave={value => { setMemberDetails(current => ({ game: game.id, players: { ...(current?.game === game.id ? current.players : {}), [memberPlayer.id]: value } })); if (memberPlayer.id === data.user.id) void rememberGameContext(data.user.id, game.id, memberPositions(value)); }} onProfile={() => { setProfilePlayer(memberPlayer); setMemberPlayer(null); }} />}
+      {memberPlayer && selectedGame && <PartyMemberSheet key={`${memberPlayer.id}:${game.id}`} name={memberPlayer.name} game={game.id} detail={visibleMemberDetails.players[memberPlayer.id]} onClose={() => setMemberPlayer(null)} onRemove={memberPlayer.id !== data.user.id && (!existingParty || existingParty.owner === data.user.id) ? removeMember : undefined} onSave={value => { setMemberDetails(current => ({ game: game.id, players: { ...(current?.game === game.id ? current.players : {}), [memberPlayer.id]: value } })); if (memberPlayer.id === data.user.id) void rememberGameContext(data.user.id, game.id, memberPositions(value)); }} onProfile={() => { setProfilePlayer(memberPlayer); setMemberPlayer(null); }} />}
       {memberPlayer && !selectedGame && <Modal visible animationType="slide" onRequestClose={() => setMemberPlayer(null)}><RecommendedProfile player={memberPlayer} onBack={() => setMemberPlayer(null)} /></Modal>}
       <Modal visible={!!profilePlayer} animationType="slide" onRequestClose={() => setProfilePlayer(null)}>{profilePlayer && <RecommendedProfile player={profilePlayer} onBack={() => setProfilePlayer(null)} />}</Modal>
 
@@ -299,7 +317,7 @@ const s = StyleSheet.create({
   label: { color: "white", fontFamily: "Pretendard-Bold", fontSize: 16, ...styles.cardTextInset },
   name: { minHeight: 38, height: 38, paddingVertical: 8, lineHeight: 22, fontFamily: "Pretendard-Bold" },
   membersCard: { backgroundColor: colors.card, borderRadius: 12 },
-  members: { flexGrow: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 16, gap: 16 },
+  members: { flexGrow: 1, flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", padding: 16, gap: 16 },
   member: { width: 48, alignItems: "center", gap: 8 },
   crown: { position: "absolute", top: -2, left: 0 },
   memberName: { color: "white", fontFamily: "Pretendard-Medium", fontSize: 12 },

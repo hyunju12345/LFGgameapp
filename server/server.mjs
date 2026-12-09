@@ -30,6 +30,9 @@ db.exec(`CREATE TABLE IF NOT EXISTS game_catalog(id TEXT PRIMARY KEY, data TEXT 
 CREATE TABLE IF NOT EXISTS game_library(user_id TEXT REFERENCES users(id),game_id TEXT NOT NULL,added INTEGER NOT NULL,PRIMARY KEY(user_id,game_id));
 CREATE TABLE IF NOT EXISTS game_library_initialized(user_id TEXT PRIMARY KEY REFERENCES users(id));`);
 db.exec(`CREATE TABLE IF NOT EXISTS party_invites(party_id TEXT REFERENCES parties(id) ON DELETE CASCADE,user_id TEXT REFERENCES users(id),PRIMARY KEY(party_id,user_id));`);
+db.exec(`CREATE TABLE IF NOT EXISTS join_requests(party_id TEXT REFERENCES parties(id) ON DELETE CASCADE,user_id TEXT REFERENCES users(id),PRIMARY KEY(party_id,user_id));
+CREATE TABLE IF NOT EXISTS notifications(id TEXT PRIMARY KEY,user_id TEXT REFERENCES users(id),kind TEXT NOT NULL,target_id TEXT NOT NULL,name TEXT NOT NULL,title TEXT NOT NULL,detail TEXT NOT NULL,created INTEGER NOT NULL);`);
+const notify = (user, kind, target, name, title, detail) => run("INSERT INTO notifications VALUES(?,?,?,?,?,?,?,?)", randomUUID(), user, kind, target, name, title, detail, Date.now());
 db.exec(`CREATE TABLE IF NOT EXISTS current_parties(user_id TEXT PRIMARY KEY REFERENCES users(id),party_id TEXT REFERENCES parties(id) ON DELETE CASCADE);`);
 if (!db.prepare("PRAGMA table_info(parties)").all().some(column => column.name === "discord_url")) db.exec("ALTER TABLE parties ADD COLUMN discord_url TEXT NOT NULL DEFAULT ''");
 const libraryDefaults = ["lol", "steam:477160", "steam:1262540", "steam:467360"];
@@ -89,6 +92,7 @@ const partyView = (p) => ({
   ...p,
   memberDetails: p.member_details ? { game: p.game, players: Object.fromEntries(Object.entries(JSON.parse(p.member_details).game === p.game ? JSON.parse(p.member_details).players : {}).filter(([id]) => member(p.id, id))) } : undefined,
   preferences: p.preferences ? JSON.parse(p.preferences) : undefined,
+  joinRequests: all("SELECT u.* FROM users u JOIN join_requests r ON r.user_id=u.id WHERE r.party_id=?", p.id).map(profile),
   pendingPlayers: all("SELECT u.* FROM users u JOIN party_invites i ON i.user_id=u.id WHERE i.party_id=?", p.id).map(profile),
   pendingInvites: one("SELECT count(*) AS n FROM party_invites WHERE party_id=?", p.id).n,
   tags: JSON.parse(p.tags),
@@ -297,15 +301,17 @@ async function dispatch(req, b, url) {
       };
     });
     const parties = all(
-      "SELECT p.* FROM parties p WHERE p.is_open=1 OR p.owner=? OR EXISTS(SELECT 1 FROM members m WHERE m.party_id=p.id AND m.user_id=?) OR EXISTS(SELECT 1 FROM party_invites i WHERE i.party_id=p.id AND i.user_id=?)",
+      "SELECT p.* FROM parties p WHERE p.is_open=1 OR p.owner=? OR EXISTS(SELECT 1 FROM members m WHERE m.party_id=p.id AND m.user_id=?) OR EXISTS(SELECT 1 FROM party_invites i WHERE i.party_id=p.id AND i.user_id=?) OR EXISTS(SELECT 1 FROM join_requests r WHERE r.party_id=p.id AND r.user_id=?)",
       u.id,
       u.id,
       u.id,
-    ).map(p => ({ ...partyView(p), invited: !!one("SELECT 1 FROM party_invites WHERE party_id=? AND user_id=?", p.id, u.id) }));
+      u.id,
+    ).map(p => ({ ...partyView(p), invited: !!one("SELECT 1 FROM party_invites WHERE party_id=? AND user_id=?", p.id, u.id), requested: !!one("SELECT 1 FROM join_requests WHERE party_id=? AND user_id=?", p.id, u.id), joinRequests: p.owner === u.id ? partyView(p).joinRequests : [] }));
     const current = one("SELECT c.party_id FROM current_parties c JOIN members m ON m.party_id=c.party_id AND m.user_id=c.user_id WHERE c.user_id=?", u.id)
       || one("SELECT party_id FROM members WHERE user_id=? ORDER BY rowid DESC LIMIT 1", u.id);
-    return { user: profile({ ...u, seen: Date.now() }), users, parties, currentPartyId: current?.party_id || null, gameCatalog: all("SELECT data FROM game_catalog").map(row => JSON.parse(row.data)) };
+    return { notifications: all("SELECT id,kind,target_id AS targetId,name,title,detail FROM notifications WHERE user_id=? ORDER BY created DESC", u.id), user: profile({ ...u, seen: Date.now() }), users, parties, currentPartyId: current?.party_id || null, gameCatalog: all("SELECT data FROM game_catalog").map(row => JSON.parse(row.data)) };
   }
+  if (route.startsWith("/notifications/") && method === "DELETE") { run("DELETE FROM notifications WHERE id=? AND user_id=?", route.split("/")[2], u.id); return { ok: true }; }
   if (route === "/friends/lookup" && method === "GET") {
     throttle(u.id + ":friend-code", 30);
     const code = (url.searchParams.get("code") || "").replace(/[\s#-]/g, "").toUpperCase();
@@ -324,6 +330,7 @@ async function dispatch(req, b, url) {
       target.id,
       u.id,
     );
+    if (incoming && incoming.status !== "accepted") notify(target.id, "friend-accepted", u.id, u.name, `${u.name} accepted your friend request`, "You can now invite each other to a party.");
     if (incoming)
       run(
         "UPDATE friends SET status='accepted' WHERE sender=? AND recipient=?",
@@ -379,10 +386,47 @@ async function dispatch(req, b, url) {
     });
     return partyView(one("SELECT * FROM parties WHERE id=?", id));
   }
-  const m = route.match(/^\/parties\/([^/]+)(?:\/(join|leave|messages|member-details))?$/);
+  const removal = route.match(/^\/parties\/([^/]+)\/members\/([^/]+)$/);
+  if (removal && method === "DELETE") {
+    const p = one("SELECT * FROM parties WHERE id=?", removal[1]);
+    if (!p) fail(404, "Party no longer exists.");
+    if (p.owner !== u.id) fail(403, "Only the owner can remove members.");
+    if (removal[2] === p.owner) fail(400, "The owner cannot remove themselves.");
+    if (!member(p.id, removal[2])) fail(404, "Player is no longer a member.");
+    transaction(() => {
+      run("DELETE FROM members WHERE party_id=? AND user_id=?", p.id, removal[2]);
+      run("DELETE FROM current_parties WHERE party_id=? AND user_id=?", p.id, removal[2]);
+      const details = p.member_details ? JSON.parse(p.member_details) : null;
+      if (details?.players) { delete details.players[removal[2]]; run("UPDATE parties SET member_details=? WHERE id=?", JSON.stringify(details), p.id); }
+    });
+    return partyView(one("SELECT * FROM parties WHERE id=?", p.id));
+  }
+  const m = route.match(/^\/parties\/([^/]+)(?:\/(join|leave|messages|member-details|requests))?$/);
   if (m) {
     const p = one("SELECT * FROM parties WHERE id=?", m[1]);
     if (!p) fail(404, "Party no longer exists.");
+    if (m[2] === "requests" && method === "POST") {
+      if (member(p.id, u.id)) fail(409, "You already belong to this party.");
+      if (p.is_open) fail(400, "Join this open party directly.");
+      if (one("SELECT count(*) AS n FROM members WHERE party_id=?", p.id).n + one("SELECT count(*) AS n FROM party_invites WHERE party_id=?", p.id).n >= p.capacity) fail(409, "This party has no available spots.");
+      run("INSERT OR IGNORE INTO join_requests VALUES(?,?)", p.id, u.id);
+      return { ok: true };
+    }
+    if (m[2] === "requests" && method === "PATCH") {
+      if (p.owner !== u.id) fail(403, "Only the owner can review requests.");
+      if (!["accept", "reject"].includes(b.action)) fail(400, "Choose accept or reject.");
+      const applicant = one("SELECT u.* FROM users u JOIN join_requests r ON r.user_id=u.id WHERE r.party_id=? AND r.user_id=?", p.id, b.userId);
+      if (!applicant) fail(404, "This request is no longer pending.");
+      transaction(() => {
+        if (b.action === "accept") {
+          if (one("SELECT count(*) AS n FROM members WHERE party_id=?", p.id).n + one("SELECT count(*) AS n FROM party_invites WHERE party_id=?", p.id).n >= p.capacity) fail(409, "This party has no available spots.");
+          run("INSERT OR IGNORE INTO members VALUES(?,?)", p.id, applicant.id);
+          notify(applicant.id, "request-accepted", p.id, u.name, `${u.name} accepted your join request`, p.name);
+        }
+        run("DELETE FROM join_requests WHERE party_id=? AND user_id=?", p.id, applicant.id);
+      });
+      return { ok: true };
+    }
     if (m[2] === "member-details" && method === "PATCH") {
       if (!member(p.id, u.id)) fail(403, "Join this party before choosing a position.");
       const target = b.userId ?? u.id;
@@ -438,6 +482,8 @@ async function dispatch(req, b, url) {
           p.capacity
         )
           fail(409, "This party is full.");
+        if (one("SELECT 1 FROM party_invites WHERE party_id=? AND user_id=?", p.id, u.id)) notify(p.owner, "invite-accepted", p.id, u.name, `${u.name} accepted your party invitation`, p.name);
+        run("DELETE FROM join_requests WHERE party_id=? AND user_id=?", p.id, u.id);
         run("INSERT INTO members VALUES(?,?)", p.id, u.id);
         run("INSERT OR REPLACE INTO current_parties VALUES(?,?)", u.id, p.id);
         run("DELETE FROM party_invites WHERE party_id=? AND user_id=?", p.id, u.id);

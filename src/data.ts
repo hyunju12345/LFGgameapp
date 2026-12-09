@@ -1,6 +1,7 @@
 import { previewMatchFor } from "./preview-match";
 import type { ImageSourcePropType } from "react-native";
 export type Player = {
+  demoRoles?: string[];
   friendCode?: string;
   discord_url?: string;
   id: string;
@@ -16,7 +17,10 @@ export type Player = {
   playPreferences?: string[];
   compatibility?: { label: string; status: "match" | "partial" | "different" }[];
 };
+export type AppNotification = { id: string; kind: "friend" | "party" | "join-request" | "friend-accepted" | "invite-accepted" | "request-accepted"; targetId: string; name: string; title: string; detail: string };
 export type Party = {
+  joinRequests?: Player[];
+  requested?: boolean;
   memberDetails?: import("./party-member-details").PartyMemberDetails;
   preferences?: import("./party-preferences").PartyPreferences;
   id: string;
@@ -45,7 +49,7 @@ export type Message = {
 };
 export type CatalogueGame = { id: string; steamId?: number; name?: string; imageUrl?: string; modes?: string[] };
 export type Game = { id: string; steamId?: number; name: string; image: ImageSourcePropType; modes: string[] };
-export type Bootstrap = { user: Player; users: Player[]; parties: Party[]; currentPartyId?: string | null; gameCatalog?: CatalogueGame[] };
+export type Bootstrap = { notifications?: AppNotification[]; user: Player; users: Player[]; parties: Party[]; currentPartyId?: string | null; gameCatalog?: CatalogueGame[] };
 export const games: Game[] = [
   {
     id: "lol",
@@ -114,6 +118,26 @@ export function updateCatalogueGame(item: CatalogueGame): Game {
   return registerGames([item])[0];
 }
 export const avatars = {
+  nova: require("../assets/avatars/web/green.jpeg"),
+  kai: require("../assets/avatars/web/fox.png"),
+  sora: require("../assets/avatars/web/penguin.webp"),
+  milo: require("../assets/avatars/web/bear.png"),
+  yuna: require("../assets/figma/dab7e.png"),
+  ren: require("../assets/figma/928a7.png"),
+  eli: require("../assets/figma/fa532.png"),
+  ari: require("../assets/figma/f0722.png"),
+  finn: require("../assets/figma/97223.png"),
+  theo: require("../assets/figma/1d51b.png"),
+  mario: require("../assets/figma/join-requests/mario.png"),
+  jinwoo: require("../assets/figma/join-requests/jinwoo.png"),
+  peach: require("../assets/figma/05e26.png"),
+  toad: require("../assets/figma/08dd4.png"),
+  coco: require("../assets/figma/dfbf2.png"),
+  rex: require("../assets/figma/1303b.png"),
+  luna: require("../assets/figma/6f074.png"),
+  zane: require("../assets/figma/ba89a.png"),
+  nico: require("../assets/figma/94d7a.png"),
+  ivy: require("../assets/figma/2dc40.png"),
   ian: require("../assets/figma/1d51b.png"),
   martin: require("../assets/figma/fc5bb.png"),
   raina: require("../assets/figma/6cacd.png"),
@@ -145,6 +169,12 @@ const player = (id: string, name: string, game = "lol"): Player => ({
 export const preview: Bootstrap = {
   user: player("preview", "Raina"),
   users: [
+    ...[
+      ["valorant", "Nova", "Duelist"], ["valorant", "Kai", "Initiator"], ["valorant", "Yuna", "Controller"], ["valorant", "Ren", "Sentinel"], ["valorant", "Eli", "Fill"],
+      ["overwatch", "Sora", "Tank"], ["overwatch", "Milo", "Support"], ["overwatch", "Ari", "Damage"], ["overwatch", "Finn", "Support"], ["overwatch", "Theo", "Tank"],
+      ["mario-kart", "Mario", ""], ["mario-kart", "Jinwoo", ""], ["mario-kart", "Peach", ""], ["mario-kart", "Toad", ""], ["mario-kart", "Coco", ""],
+      ["super-smash-bros", "Rex", ""], ["super-smash-bros", "Luna", ""], ["super-smash-bros", "Zane", ""], ["super-smash-bros", "Nico", ""], ["super-smash-bros", "Ivy", ""],
+    ].map(([game, name, role], index) => ({ ...player(name.toLowerCase(), name, game), friendStatus: null, style: index % 3 === 0 ? "Competitive" : "Chill", rank: game === "valorant" ? "Gold" : "Casual", demoRoles: role ? [role] : [], playPreferences: [index % 3 === 0 ? "Competitive" : "For fun", index % 3 === 0 ? "22:00–24:00" : index % 3 === 1 ? "19:00–23:00" : "14:00–18:00", index % 2 ? "No mic" : "Voice chat"] })),
     player("may", "May"),
     player("jessica", "Jessica", "valorant"),
     player("lemon", "Lemon", "overwatch"),

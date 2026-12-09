@@ -119,3 +119,10 @@ Suggestions use the selected/recent party game and your saved positions for that
 The current deterministic prototype score uses shared game (40), complementary roles (up to 35), playstyle (15), and online status (10). LoL Bot/Support pairs receive the strongest role bonus. Unknown positions earn no role bonus, and games without role systems skip role comparisons. This is a compatibility score, not a measured success probability. Guest candidates use explicitly defined sample game/role profiles and are labelled Preview matches. Real accounts only use known game and party information; no Steam/Discord activity is inferred.
 
 Party owners can edit all joined members' game details. Other joined members can edit only their own through PATCH /parties/:id/member-details; outsiders cannot edit. Unset fields remain Not set.
+
+### Party join requests and notifications
+Private-party visitors can request entry; owners review party-labelled requests in the Parties accordion or party overview. Approval checks membership, reserved invitations, and capacity. Requests are unique per player/party. The API stores accepted friend requests, party invitations and join requests as recipient-specific notifications; reading another account’s notification cannot dismiss it. Guest mode shows explicitly labelled sample notifications and sample incoming requests; these are not live messages from other users. Public GitHub Pages still runs the guest prototype, without a hosted API.
+
+Recommendation cards use one-line preference summaries. The guest catalogue includes separate fictional players for VALORANT, Overwatch, Mario Kart and Super Smash Bros.; these are example profiles, not live activity. Avatar image provenance is in `assets/avatars/web/SOURCES.md`.
+
+Owners can remove other members from the member sheet after confirmation. Capacity remains unchanged; removed members’ role picks and current-party pointers are cleared. Vacant spots reuse the original gray Invite control, aligned to member avatar tops. Custom position entry is an explicit mode that disables preset roles; notification rows use consistent event icons and chevrons linking to action screens.

@@ -8,7 +8,7 @@ test("game selection changes the pool and role choices change the ranking", () =
   const support = recommendPlayers(players, context, [], true);
   assert.ok(!support.some(p => p.id === "gloria"));
   assert.ok(support.find(p => p.id === "alex").match > support.find(p => p.id === "hailey").match);
-  assert.match(support.find(p => p.id === "alex").reason, /Bot complements your Support/);
+  assert.match(support.find(p => p.id === "alex").reason, /Roles fit/);
   const bot = recommendPlayers(players, { ...context, positions: ["Bot"] }, [], true);
   assert.ok(bot.find(p => p.id === "hailey").match > bot.find(p => p.id === "alex").match);
   const valorant = recommendPlayers(players, { ...context, game: "valorant", positions: ["Controller"] }, [], true);
@@ -22,7 +22,7 @@ test("real players require known game evidence and do not inherit demo roles", (
   const party = { game: "lol", members: [player("alex")], memberDetails: { game: "lol", players: { alex: { position: "Mid", positions: ["Mid"], character: "Ahri" } } } };
   const known = contextualPlayer(player("alex", "valorant"), context, [party], false);
   assert.ok(known.match > noRole.match);
-  assert.match(known.reason, /Mid complements/);
+  assert.match(known.reason, /Roles fit/);
   assert.ok(recommendPlayers([player("alex")], { ...context, game: "steam:unknown" }, [], true).length === 0);
 });
 
@@ -30,7 +30,15 @@ test("card reasons describe each player's known preferences without setup instru
   const a = contextualPlayer({ ...player("alex"), playPreferences: ["For fun", "21:00–24:00", "No mic"] }, { ...context, positions: [] }, [], true);
   const b = contextualPlayer({ ...player("hailey"), playPreferences: ["For fun", "20:00–24:00", "Voice chat"] }, { ...context, positions: [] }, [], true);
   assert.notEqual(a.reason, b.reason);
-  assert.match(a.reason, /21:00–24:00.*without voice chat/);
-  assert.match(b.reason, /20:00–24:00.*enjoys voice chat/);
+  assert.match(a.reason, /Evening player · No mic/);
+  assert.match(b.reason, /Evening player · Voice chat/);
+  assert.ok(a.reason.length <= 32 && b.reason.length <= 32);
   assert.doesNotMatch(a.reason + b.reason, /Set your|compare roles/);
+});
+
+test("game-specific sample players do not leak into other game pools", () => {
+  const sample = { ...player("nova", "valorant"), demoRoles: ["Duelist"] };
+  assert.equal(contextualPlayer(sample, context, [], true), null);
+  const val = contextualPlayer(sample, { ...context, game: "valorant", positions: ["Controller"] }, [], true);
+  assert.ok(val && val.match > 70);
 });

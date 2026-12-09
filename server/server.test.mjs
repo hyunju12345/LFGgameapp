@@ -291,3 +291,47 @@ test("Steam catalogue discovery, pagination, saved library isolation, and creati
     assert.ok(state.gameCatalog.some(game => game.id === "steam:9990001" && game.name === "Test & Game"));
   } finally { globalThis.fetch = originalFetch; }
 });
+
+test("private party requests, owner review, capacity and acceptance notifications", async () => {
+  const register = async name => (await req("/auth/register", "", "POST", { name, email: `${name}@requests.test`, password: "requests-password-123" })).data;
+  const owner = await register("Owner"); const guest = await register("Guest"); const other = await register("Other");
+  const ot = owner.token, gt = guest.token, xt = other.token;
+  const gu = (await req("/bootstrap", gt)).data.user;
+  const ou = (await req("/bootstrap", ot)).data.user;
+  const p = (await req("/parties", ot, "POST", { name: "Private request team", game: "lol", mode: "ARAM", tags: [], capacity: 2, is_open: false })).data;
+  assert.equal((await req(`/parties/${p.id}/requests`, gt, "POST")).status, 200);
+  await req(`/parties/${p.id}/requests`, gt, "POST");
+  assert.equal((await req("/bootstrap", ot)).data.parties.find(v => v.id === p.id).joinRequests.length, 1);
+  assert.equal((await req("/bootstrap", gt)).data.parties.find(v => v.id === p.id).requested, true);
+  assert.equal((await req(`/parties/${p.id}/requests`, xt, "PATCH", { userId: gu.id, action: "accept" })).status, 403);
+  assert.equal((await req(`/parties/${p.id}/requests`, ot, "PATCH", { userId: gu.id, action: "reject" })).status, 200);
+  await req(`/parties/${p.id}/requests`, gt, "POST");
+  assert.equal((await req(`/parties/${p.id}/requests`, ot, "PATCH", { userId: gu.id, action: "accept" })).status, 200);
+  assert.ok((await req("/bootstrap", gt)).data.notifications.some(n => n.kind === "request-accepted" && n.targetId === p.id));
+  assert.equal((await req(`/parties/${p.id}/requests`, xt, "POST")).status, 409);
+  await req("/friends", ot, "POST", { userId: gu.id }); await req("/friends", gt, "POST", { userId: ou.id });
+  const accepted = (await req("/bootstrap", ot)).data.notifications.filter(n => n.kind === "friend-accepted");
+  assert.equal(accepted.length, 1);
+  await req("/friends", gt, "POST", { userId: ou.id });
+  assert.equal((await req("/bootstrap", ot)).data.notifications.filter(n => n.kind === "friend-accepted").length, 1);
+  await req(`/notifications/${accepted[0].id}`, xt, "DELETE");
+  assert.ok((await req("/bootstrap", ot)).data.notifications.some(n => n.id === accepted[0].id));
+  await req(`/notifications/${accepted[0].id}`, ot, "DELETE");
+  assert.ok(!(await req("/bootstrap", ot)).data.notifications.some(n => n.id === accepted[0].id));
+  const invitation = (await req("/parties", ot, "POST", { name: "Invited party", game: "lol", mode: "ARAM", tags: [], capacity: 2, is_open: false, invitees: [gu.id] })).data;
+  await req(`/parties/${invitation.id}/join`, gt, "POST");
+  assert.ok((await req("/bootstrap", ot)).data.notifications.some(n => n.kind === "invite-accepted" && n.targetId === invitation.id));
+});
+
+test("only an owner can remove a member; capacity remains available", async () => {
+  const a = (await req("/auth/register", "", "POST", { name: "Removal owner", email: "remove-owner@test.com", password: "password-test-123" })).data;
+  const b = (await req("/auth/register", "", "POST", { name: "Removal member", email: "remove-member@test.com", password: "password-test-123" })).data;
+  const au = (await req("/bootstrap", a.token)).data.user; const bu = (await req("/bootstrap", b.token)).data.user;
+  const p = (await req("/parties", a.token, "POST", { name: "Removal test", game: "lol", mode: "ARAM", capacity: 2, tags: [], is_open: true })).data;
+  await req(`/parties/${p.id}/join`, b.token, "POST");
+  assert.equal((await req(`/parties/${p.id}/members/${au.id}`, b.token, "DELETE")).status, 403);
+  assert.equal((await req(`/parties/${p.id}/members/${au.id}`, a.token, "DELETE")).status, 400);
+  const removed = await req(`/parties/${p.id}/members/${bu.id}`, a.token, "DELETE");
+  assert.equal(removed.status, 200); assert.equal(removed.data.capacity, 2); assert.equal(removed.data.members.length, 1);
+  assert.equal((await req("/bootstrap", b.token)).data.currentPartyId, null);
+});

@@ -7,7 +7,7 @@ const member = (id: string, name: string): Player => ({ id, name, game: "lol", s
 const squad = [preview.user, member("ian", "Ian"), member("martin", "Martin"), preview.users[1], preview.users[0]];
 export const demoParties: Party[] = [
   ...preview.parties,
-  { id: "team-korea", owner: "preview", name: "Team Korea", game: "lol", mode: "Normal Draft", tags: ["Chill", "For fun"], capacity: 5, is_open: false, members: squad, status: "In match • 18 min", active: true },
+  { id: "team-korea", owner: "preview", name: "Team Korea", game: "lol", mode: "Normal Draft", tags: ["Chill", "For fun"], capacity: 5, is_open: false, members: squad, joinRequests: [member("mario", "Mario"), member("jinwoo", "Jinwoo")], status: "In match • 18 min", active: true },
   { id: "team-parsons", owner: "harry", name: "Team Parsons", game: "valorant", mode: "Unrated", tags: ["For fun"], capacity: 5, is_open: false, members: [squad[1], squad[0], member("harry", "Harry")], status: "Last played 3d ago" },
   ...["toad-lover", "toad-lover-2"].map(id => ({ id, owner: "toad", name: "Toad Lover", game: "mario-kart", mode: "Grand Prix", tags: ["For fun"], capacity: 4, is_open: false, members: [squad[3], squad[1], squad[0], member("toad", "Toad")], status: "Last played 23d ago" })),
 ];
