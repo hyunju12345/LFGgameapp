@@ -1,4 +1,11 @@
-export type MemberGameDetails = { position: string; character: string };
+export type MemberGameDetails = { position: string; positions?: string[]; character: string };
+export function memberPositions(detail?: MemberGameDetails): string[] {
+  return detail?.positions ?? (detail?.position ? [detail.position] : []);
+}
+export function memberPositionSummary(detail?: MemberGameDetails): string {
+  const positions = memberPositions(detail);
+  return positions.length ? positions[0] + (positions.length > 1 ? ` +${positions.length - 1}` : "") : "Not set";
+}
 export type PartyMemberDetails = { game: string; players: Record<string, MemberGameDetails> };
 // Keep choices small and allow a custom value: games and modes use different roles.
 export function memberDetailLabels(game: string) {
@@ -21,7 +28,10 @@ export function normalizeMemberDetails(value: unknown, game: string, memberIds: 
     if (!detail || typeof detail !== "object" || Array.isArray(detail)) throw new Error("Choose valid member details.");
     const d = detail as Record<string, unknown>;
     if (typeof d.position !== "string" || typeof d.character !== "string" || d.position.trim().length > 40 || d.character.trim().length > 40) throw new Error("Use 40 characters or fewer for each member detail.");
-    players[id] = { position: d.position.trim(), character: d.character.trim() };
+    const rawPositions = d.positions ?? (d.position.trim() ? [d.position] : []);
+    if (!Array.isArray(rawPositions) || rawPositions.length > 10 || rawPositions.some(value => typeof value !== "string" || value.trim().length > 40)) throw new Error("Choose up to 10 positions, each 40 characters or fewer.");
+    const positions = [...new Set((rawPositions as string[]).map(value => value.trim()).filter(Boolean))];
+    players[id] = { position: positions[0] || "", positions, character: d.character.trim() };
   }
   return { game, players };
 }

@@ -1,5 +1,5 @@
 import { PartyMemberSheet } from "../party-member-sheet";
-import { normalizeMemberDetails } from "../party-member-details";
+import { normalizeMemberDetails, memberPositionSummary } from "../party-member-details";
 import React, { useRef, useState } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -185,7 +185,7 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
               {members.map((member, index) => <Pressable key={member.id} accessibilityRole="button" accessibilityLabel={`View ${member.name} game details`} onPress={() => setMemberPlayer(member.id === "me" ? data.user : data.users.find(player => player.id === member.id) || existingParty?.members.find(player => player.id === member.id) || invited.find(player => player.id === member.id) || { id: member.id, name: member.name, game: game.id, online: false, style: "Not provided", rank: "Not provided" })} style={s.member}>
                 <View><Avatar name={index === 0 ? data.user.name : member.name} source={member.image} size={48} />{index === 0 && <View style={s.crown}><SvgUri uri={crown} width={13} height={10} /></View>}</View>
                 <Text style={s.memberName}>{member.name}</Text>
-                {!!selectedGame && <Text numberOfLines={1} style={[styles.muted, { maxWidth: 72, textAlign: "center" }]}>{memberDetails?.game === game.id ? memberDetails.players[member.id === "me" ? data.user.id : member.id]?.position || "Not set" : "Not set"}</Text>}
+                {!!selectedGame && <Text numberOfLines={1} style={[styles.muted, { maxWidth: 72, textAlign: "center" }]}>{memberDetails?.game === game.id ? memberPositionSummary(memberDetails.players[member.id === "me" ? data.user.id : member.id]) : "Not set"}</Text>}
               </Pressable>)}
               {Array.from({ length: Math.max(0, capacity - members.length - pendingInvites - invited.length) }, (_, index) => <Pressable key={`invite-${index}`} accessibilityRole="button" accessibilityLabel="Invite player" accessibilityHint="Tap to invite. Hold to remove this spot." delayLongPress={500} onPressIn={() => { heldSpot.current = false; }} onLongPress={() => { heldSpot.current = true; openMemberMenu("remove-spot"); }} onPress={() => { if (!heldSpot.current) openMemberMenu("invite"); }} style={s.member}>
                 <View style={s.inviteCircle}><SvgUri uri={plus} width={16} height={16} /></View>

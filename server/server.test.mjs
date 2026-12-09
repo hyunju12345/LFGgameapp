@@ -199,7 +199,7 @@ test("two real accounts: friendship, private data, party capacity, chat, persist
   const editable = await req("/parties", at, "POST", { name: "Editable party", game: "lol", mode: "ARAM", tags: ["Chill"], capacity: 3, is_open: false, invitees: [b.data.user.id, c.data.user.id] });
   const editableId = editable.data.id;
   await req(`/parties/${editableId}/join`, bt, "POST");
-  const update = { memberDetails: { game: "valorant", players: { [a.data.user.id]: { position: "Controller", character: "Omen" }, [b.data.user.id]: { position: "Sentinel", character: "Sage" } } }, preferences: { goal: "competitive", microphone: "required", rounds: 3 }, discord_url: "https://discord.com/channels/123/456", name: "Updated squad", game: "valorant", mode: "Unrated", tags: ["For fun"], capacity: 3, is_open: false };
+  const update = { memberDetails: { game: "valorant", players: { [a.data.user.id]: { position: "Controller", positions: ["Controller", "Initiator"], character: "Omen" }, [b.data.user.id]: { position: "Sentinel", positions: ["Sentinel"], character: "Sage" } } }, preferences: { goal: "competitive", microphone: "required", rounds: 3 }, discord_url: "https://discord.com/channels/123/456", name: "Updated squad", game: "valorant", mode: "Unrated", tags: ["For fun"], capacity: 3, is_open: false };
   assert.equal((await req(`/parties/${editableId}`, bt, "PATCH", update)).status, 403);
   assert.equal((await req(`/parties/${editableId}`, at, "PATCH", { ...update, capacity: 1 })).status, 400);
   assert.equal((await req(`/parties/${editableId}`, at, "PATCH", { ...update, capacity: 2 })).status, 400);
