@@ -5,7 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { useStore } from "../../store";
 import { gameById } from "../../data";
-import { DesignHeader, DesignIcon, DesignSwitch, PreviewStatusBar, GameRow, Portrait, PreferenceRow, design, portraits } from "../../figma-screens";
+import { DesignHeader, DesignIcon, PreviewStatusBar, GameRow, Portrait, PreferenceRow, design, portraits } from "../../figma-screens";
 import { savePreferences, usePreferences } from "../../profile-preferences";
 import { DiscordProfileLink } from "../../discord-profile-link";
 import { colors, styles } from "../../ui";
@@ -49,10 +49,6 @@ export default function Profile() {
           <Pressable accessibilityRole="button" onPress={() => router.push("/edit-profile")} style={[design.pill, { marginTop: -1.5 }]}><Text style={[design.pillText, { color: "#959595" }]}>Edit profile</Text></Pressable>
         </View>
         <DiscordProfileLink name={user.name} link={demo ? preferences.discordLink : user.discord_url} />
-        <View style={[design.card, styles.spread, { minHeight: 53 }]}>
-          <Text style={design.rowText}>Ready to play</Text>
-          <DesignSwitch label="Ready to play" value={preferences.ready} onChange={ready => update({ ...preferences, ready })} />
-        </View>
         <View style={styles.section}>
           <Text style={design.title}>Play preferences</Text>
           <View style={design.card}>
