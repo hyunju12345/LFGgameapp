@@ -42,3 +42,11 @@ test("game-specific sample players do not leak into other game pools", () => {
   const val = contextualPlayer(sample, { ...context, game: "valorant", positions: ["Controller"] }, [], true);
   assert.ok(val && val.match > 70);
 });
+
+
+test("complete game-specific demo rosters take priority over cross-game legacy profiles", () => {
+  const roster = Array.from({ length: 5 }, (_, i) => ({ ...player(`kart-${i}`, "mario-kart"), demoRoles: [] }));
+  const result = recommendPlayers([...roster, player("alex"), player("eric")], { ...context, game: "mario-kart" }, [], true);
+  assert.equal(result.length, 5);
+  assert.ok(result.every(p => p.id.startsWith("kart-")));
+});

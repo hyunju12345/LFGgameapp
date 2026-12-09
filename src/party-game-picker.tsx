@@ -8,13 +8,13 @@ import { Empty, ErrorText, colors, styles } from "./ui";
 import { SearchField } from "./search-field";
 export function PartyGamePicker({ visible, onClose, onSelect }: { visible: boolean; onClose: () => void; onSelect: (game: Game) => void }) {
   const { games } = useGameLibrary();
-  const { request } = useStore();
+  const { request, demo } = useStore();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Game[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
-    if (!visible || !query.trim()) return;
+    if (!visible || !query.trim() || demo) return;
     let active = true;
     const timer = setTimeout(async () => {
       setLoading(true); setError("");
@@ -25,7 +25,7 @@ export function PartyGamePicker({ visible, onClose, onSelect }: { visible: boole
       finally { if (active) setLoading(false); }
     }, 350);
     return () => { active = false; clearTimeout(timer); };
-  }, [query, visible, request]);
+  }, [query, visible, request, demo]);
   const filteredSaved = games.filter(game => game.name.toLowerCase().includes(query.trim().toLowerCase()));
   const items = query.trim() ? [...new Map([...filteredSaved, ...results].map(game => [game.id, game])).values()] : games;
   return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>

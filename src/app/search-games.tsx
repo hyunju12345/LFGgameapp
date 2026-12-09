@@ -5,7 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Asset } from "expo-asset";
 import { SvgUri } from "react-native-svg";
 import { router } from "expo-router";
-import { CatalogueGame, Game, registerGames, updateCatalogueGame } from "../data";
+import { CatalogueGame, Game, games as builtInGames, registerGames, updateCatalogueGame } from "../data";
 import { PreviewStatusBar } from "../figma-screens";
 import { LibraryGameCard } from "../game-cards";
 import { useGameLibrary } from "../game-library";
@@ -30,7 +30,7 @@ export default function SearchGames() {
     const current = ++generation.current;
     inFlight.current = false;
     const term = query.trim();
-    if (!term) return;
+    if (!term || demo) return;
     let active = true;
     const timer = setTimeout(async () => {
       inFlight.current = true;
@@ -41,7 +41,7 @@ export default function SearchGames() {
       finally { if (active && generation.current === current) { setLoading(false); inFlight.current = false; } }
     }, 350);
     return () => { active = false; clearTimeout(timer); };
-  }, [query, request]);
+  }, [query, request, demo]);
   function changeQuery(value: string) {
     generation.current++;
     setQuery(value); setLoading(Boolean(value.trim())); setResults([]); setError(""); setPage({ nextStart: 0, hasMore: false });
@@ -60,7 +60,7 @@ export default function SearchGames() {
     if ((!selected.length && !removed.length) || saving) return;
     setSaving(true); setError("");
     try {
-      const details = demo ? await Promise.all(selected.map(game => request<CatalogueGame>(`/games/${game.id}`))) : selected;
+      const details = demo ? await Promise.all(selected.map(game => game.id.startsWith("steam:") ? request<CatalogueGame>(`/games/${game.id}`) : Promise.resolve({ id: game.id }))) : selected;
       const items: CatalogueGame[] = details.map(item => 'image' in item ? { id: item.id } : item);
       if (demo) items.forEach(updateCatalogueGame);
       await add(items, removed);
@@ -68,7 +68,7 @@ export default function SearchGames() {
     } catch (e) { setError((e as Error).message); }
     finally { setSaving(false); }
   }
-  const items = query.trim() ? results : [...saved, ...selected.filter(game => !savedIds.has(game.id))];
+  const items = query.trim() ? [...new Map([...builtInGames, ...saved, ...results].filter(game => game.name.toLowerCase().includes(query.trim().toLowerCase())).map(game => [game.id, game])).values()] : [...saved, ...selected.filter(game => !savedIds.has(game.id))];
   const changed = selected.length > 0 || removed.length > 0;
   return <SafeAreaView edges={["top", "bottom"]} style={styles.page}>
     <PreviewStatusBar />

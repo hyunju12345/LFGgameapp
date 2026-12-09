@@ -1,3 +1,4 @@
+import { hasPositions, journeyGame } from "./game-definitions.ts";
 export type MemberGameDetails = { position: string; positions?: string[]; character: string };
 export function memberPositions(detail?: MemberGameDetails): string[] {
   return detail?.positions ?? (detail?.position ? [detail.position] : []);
@@ -5,6 +6,10 @@ export function memberPositions(detail?: MemberGameDetails): string[] {
 export function memberPositionSummary(detail?: MemberGameDetails): string {
   const positions = memberPositions(detail);
   return positions.length ? positions[0] + (positions.length > 1 ? ` +${positions.length - 1}` : "") : "Not set";
+}
+export function memberGameSummary(game: string, detail?: MemberGameDetails): string {
+  if (hasPositions(game)) return memberPositionSummary(detail);
+  return detail?.character || `Choose ${(journeyGame(game)?.characterLabel || "character").toLowerCase()}`;
 }
 export type PartyMemberDetails = { game: string; players: Record<string, MemberGameDetails> };
 // Keep choices small and allow a custom value: games and modes use different roles.

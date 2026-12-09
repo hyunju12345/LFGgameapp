@@ -6,7 +6,7 @@ import { normalizeDiscordLink } from "./discord-link";
 import { useStore } from "./store";
 import { ErrorText, colors } from "./ui";
 const discordIcon = Asset.fromModule(require("../assets/discord.svg")).uri;
-export function DiscordProfileLink({ link, name }: { link?: string; name: string }) {
+export function DiscordProfileLink({ link, name, compact = false }: { link?: string; name: string; compact?: boolean }) {
   const { demo } = useStore();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -20,6 +20,12 @@ export function DiscordProfileLink({ link, name }: { link?: string; name: string
     catch { setError("Couldn’t open Discord. Please try again."); }
     finally { setBusy(false); }
   }
+  if (compact) return <View style={{ alignItems: "center", gap: 4 }}>
+    <Pressable accessibilityRole="link" accessibilityLabel={`Open ${name}’s Discord`} accessibilityHint={link ? "Opens the linked Discord destination." : "Opens Discord."} disabled={busy} onPress={() => void open()} style={({ pressed }) => [s.pill, pressed && { opacity: .7 }]}>
+      <Text style={s.pillText}>Discord</Text>{busy ? <ActivityIndicator size="small" color="white" /> : <Text accessible={false} style={s.pillArrow}>↗</Text>}
+    </Pressable>
+    {!!error && <ErrorText message={error} />}
+  </View>;
   return <View style={{ gap: 8 }}>
     <Pressable accessibilityRole="link" accessibilityLabel={`${action}${demo ? ` as @${handle}, prototype` : ""}`} accessibilityHint={link ? "Opens this channel in Discord." : "Opens Discord. No channel link has been added yet."} accessibilityState={{ busy, disabled: busy }} disabled={busy} onPress={() => void open()} style={({ pressed }) => [s.card, pressed && s.pressed]}>
       <View style={s.identity}>
@@ -38,6 +44,9 @@ export function DiscordProfileLink({ link, name }: { link?: string; name: string
   </View>;
 }
 const s = StyleSheet.create({
+  pill: { minHeight: 32, borderWidth: 1, borderColor: "white", borderRadius: 16, paddingHorizontal: 16, paddingVertical: 8, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  pillText: { color: "white", fontSize: 12, lineHeight: 14, fontFamily: "Pretendard-SemiBold" },
+  pillArrow: { color: "white", fontSize: 16, lineHeight: 16 },
   card: { backgroundColor: colors.card, borderWidth: 1, borderColor: "#454558", borderRadius: 16, padding: 16, gap: 16 },
   pressed: { backgroundColor: "#393947", borderColor: "#858cff", opacity: .92 },
   identity: { flexDirection: "row", alignItems: "center", gap: 12 },

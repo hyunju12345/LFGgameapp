@@ -46,8 +46,8 @@ export default function Home() {
   const [pending, setPending] = useState("");
   const [addError, setAddError] = useState("");
   const friends = data.users.filter(p => p.friendStatus === "accepted" && p.online);
-  const cards = friends;
   const availableParties = demo ? previewParties : data.parties;
+  const cards = friends.map(friend => ({ friend, party: friendPartyFor(availableParties, friend.id) })).filter(item => item.party !== undefined);
   const suggestions = useRecommendations();
   const recommended = suggestions.players.filter(p => p.friendStatus !== "accepted").slice(0, 5);
   const mine = data.parties.filter(p => p.members.some(m => m.id === data.user.id));
@@ -80,18 +80,17 @@ export default function Home() {
         {loading && <ActivityIndicator color={colors.brand} />}
         {Boolean(error) && <Pressable onPress={() => void refresh()}><ErrorText message={error + " Tap to retry."} /></Pressable>}
         <View style={home.section}>
-          <SectionHeading title="Join friend’s game" count={friends.length} onPress={() => router.push("/friends")} />
-          {!friends.length ? <Empty title="Your squad starts here" detail="Find players and add friends to see who’s online." /> :
+          <SectionHeading title="Join friend’s game" count={cards.length} onPress={() => router.push("/friends")} />
+          {!cards.length ? <Empty title="Your squad starts here" detail="Find players and add friends to see who’s online." /> :
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-              {cards.map((friend, index) => {
-                const party = friendPartyFor(availableParties, friend.id);
-                return <Pressable key={`${friend.id}-${index}`} accessibilityRole="button" accessibilityLabel={`${party ? "View party" : "View profile"}: ${friend.name}`}
-                  onPress={() => router.push(party ? `/connect-discord?id=${encodeURIComponent(party.id)}&fromHome=1` : `/friends/${friend.id}?fromHome=1`)} style={home.friendCard}>
+              {cards.map(({ friend, party }, index) => {
+                return <Pressable key={`${friend.id}-${index}`} accessibilityRole="button" accessibilityLabel={`View party: ${friend.name}`}
+                  onPress={() => party && router.push(`/connect-discord?id=${encodeURIComponent(party.id)}&fromHome=1`)} style={home.friendCard}>
                   <Avatar name={friend.name} source={homePhotos[friend.name]} size={32} />
-                  <View style={{ alignItems: "center", gap: 4 }}>
-                    <View style={[styles.row, { gap: 4 }]}><Text style={home.heading}>{friend.name}</Text><SvgUri uri={Asset.fromModule(dot).uri} width={6} height={6} /></View>
-                    <Text numberOfLines={1} style={home.gameCaption}>{gameById(party?.game || friend.game).name}</Text>
-                    <Text style={[home.friendStatus, { color: colors.brand }]}>{party ? "View party ›" : "View profile ›"}</Text>
+                  <View style={{ alignItems: "center", gap: 4, alignSelf: "stretch", minWidth: 0 }}>
+                    <View style={[styles.row, { gap: 4 }]}><Text numberOfLines={1} ellipsizeMode="tail" style={[home.heading, { flexShrink: 1 }]}>{friend.name}</Text><SvgUri uri={Asset.fromModule(dot).uri} width={6} height={6} /></View>
+                    <Text numberOfLines={1} ellipsizeMode="tail" style={home.gameCaption}>{gameById(party?.game || friend.game).name}</Text>
+                    <Text style={[home.friendStatus, { color: colors.brand }]}>View party ›</Text>
                   </View>
                 </Pressable>;
               })}
@@ -154,8 +153,8 @@ const home = StyleSheet.create({
   section: { gap: 16 },
   heading: { fontFamily: "Pretendard-SemiBold", color: "white", fontSize: 16, lineHeight: 19 },
   link: { fontFamily: "Pretendard-SemiBold", color: colors.brand, fontSize: 12, lineHeight: 14 },
-  friendCard: { width: 104, height: 112, padding: 12, borderRadius: 8, backgroundColor: colors.card, gap: 8, justifyContent: "center", alignItems: "center" },
-  gameCaption: { fontFamily: "Pretendard-Medium", color: "white", fontSize: 8, lineHeight: 10 },
+  friendCard: { width: 104, height: 112, padding: 12, overflow: "hidden", borderRadius: 8, backgroundColor: colors.card, gap: 8, justifyContent: "center", alignItems: "center" },
+  gameCaption: { width: "100%", minWidth: 0, textAlign: "center", fontFamily: "Pretendard-Medium", color: "white", fontSize: 8, lineHeight: 10 },
   friendStatus: { fontFamily: "Pretendard-Light", color: colors.muted, fontSize: 8, lineHeight: 10 },
   gameImage: { width: 112, height: 112, borderRadius: 8, overflow: "hidden" },
   gameName: { fontFamily: "Pretendard-SemiBold", color: "white", fontSize: 12, lineHeight: 14 },

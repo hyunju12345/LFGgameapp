@@ -56,5 +56,7 @@ export function contextualPlayer(player: Player, context: MatchContext, parties:
   return { ...player, style: otherStyle, game: context.game, match: 40 + roleScore + (sameStyle ? 15 : 0) + (player.online ? 10 : 0), reason: recommendationReason({ ...player, style: otherStyle }, context, sameStyle, roleReason, roleKnown && (complementary || flexible)), compatibility };
 }
 export function recommendPlayers(players: Player[], context: MatchContext, parties: Party[], demo = false) {
-  return players.map(player => contextualPlayer(player, context, parties, demo)).filter((player): player is Player => player !== null).sort((a, b) => (b.match || 0) - (a.match || 0) || a.name.localeCompare(b.name));
+  const primary = players.filter(player => player.game === context.game);
+  const pool = demo && primary.filter(player => player.friendStatus !== "accepted").length >= 5 ? primary : players;
+  return pool.map(player => contextualPlayer(player, context, parties, demo)).filter((player): player is Player => player !== null).sort((a, b) => (b.match || 0) - (a.match || 0) || a.name.localeCompare(b.name));
 }

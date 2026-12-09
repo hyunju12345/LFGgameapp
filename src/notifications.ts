@@ -21,7 +21,8 @@ export function useNotifications() {
   const parties = demo ? previews : data.parties;
   const requests: Notification[] = parties.filter(party => party.owner === data.user.id).flatMap(party => (party.joinRequests || []).map(player => ({ id: `request-${party.id}-${player.id}`, kind: "join-request" as const, targetId: party.id, name: player.name, title: `${player.name} requested to join`, detail: party.name })));
   const dismissed = useSyncExternalStore(subscribe, () => completed, () => completed);
-  const notifications: Notification[] = [...requests, ...(demo ? previewNotifications.filter(item => !dismissed.includes(item.id) && (item.kind !== "friend" || data.users.some(user => user.id === item.targetId && user.friendStatus === "pending" && user.incoming))) : [
+  const demoInvites: Notification[] = demo ? parties.filter(party => party.invited && !party.members.some(member => member.id === data.user.id)).map(party => ({ id: `invite-${party.id}`, kind: "party", targetId: party.id, name: data.users.find(player => player.id === party.owner)?.name || "Player", title: `${data.users.find(player => player.id === party.owner)?.name || "A player"} invited you to a party`, detail: `${party.name} · ${gameById(party.game).name}` })) : [];
+  const notifications: Notification[] = [...requests, ...demoInvites, ...(demo ? previewNotifications.filter(item => !dismissed.includes(item.id) && (item.kind !== "friend" || data.users.some(user => user.id === item.targetId && user.friendStatus === "pending" && user.incoming))) : [
     ...(data.notifications || []),
     ...data.users.filter(user => user.incoming && user.friendStatus === "pending").map(user => ({
       id: `friend-${user.id}`, kind: "friend" as const, targetId: user.id, name: user.name,

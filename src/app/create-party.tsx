@@ -1,7 +1,8 @@
+import { journeyGame, modeLabelFor } from "../game-definitions";
 import { withoutPartyMember } from "../party-members";
 import { rememberGameContext, useRecommendationMemory } from "../recommendation-memory";
 import { PartyMemberSheet } from "../party-member-sheet";
-import { normalizeMemberDetails, memberPositionSummary, memberPositions } from "../party-member-details";
+import { normalizeMemberDetails, memberGameSummary, memberPositions } from "../party-member-details";
 import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -59,7 +60,7 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
   const [mode, setMode] = useState(existingParty?.mode || game.modes[0]);
   const [name, setName] = useState(existingParty?.name || "");
   const [discordLink, setDiscordLink] = useState(existingParty?.discord_url || "");
-  const [capacity, setCapacity] = useState(existingParty?.capacity || 5);
+  const [capacity, setCapacity] = useState(existingParty?.capacity || journeyGame(params.game || "")?.capacity || 5);
   const [open, setOpen] = useState(existingParty?.is_open || false);
   const [preferences, setPreferences] = useState(() => normalizePartyPreferences(existingParty?.preferences));
   const [tags, setTags] = useState((existingParty?.tags || ["Chill", "For fun"]).filter(tag => !["Voice chat", "No mic", "Competitive", "Ranked", "Casual"].includes(tag)));
@@ -97,7 +98,7 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
   useEffect(() => { if (selectedGame) void rememberGameContext(data.user.id, selectedGame); }, [data.user.id, selectedGame]);
   const [removedMembers, setRemovedMembers] = useState<string[]>([]);
   const baseMembers = ( existingParty ? [...existingParty.members].sort((a, b) => Number(b.id === data.user.id) - Number(a.id === data.user.id)).map(member => ({ id: member.id === data.user.id ? "me" : member.id, name: member.id === data.user.id ? "Me" : member.name, image: demo ? member.id === data.user.id ? require("../../assets/figma/0ae32.png") : member.id === "ian" ? require("../../assets/figma/1d51b.png") : member.id === "martin" ? require("../../assets/figma/fc5bb.png") : invitePhotos[member.name] : undefined })) : demo
-    ? [{ id: "me", name: "Me", image: require("../../assets/figma/0ae32.png") }, { id: "ian", name: "Ian", image: require("../../assets/figma/1d51b.png") }, { id: "martin", name: "Martin", image: require("../../assets/figma/fc5bb.png") }]
+    ? [{ id: "me", name: "Me", image: require("../../assets/figma/0ae32.png") }, ...(selectedGame ? (selectedGame === "mario-kart" ? ["toad", "coco"] : selectedGame === "super-smash-bros" ? ["rex", "nico"] : ["ian", "martin"]).map(id => ({ id, name: data.users.find(player => player.id === id)?.name || (id === "martin" ? "Martin" : "Ian"), image: undefined })) : [])]
     : [{ id: "me", name: "Me", image: undefined }]).filter(member => !removedMembers.includes(member.id));
 
   const effectiveMemberDetails = memberDetails?.game === game.id ? memberDetails : { game: game.id, players: {} };
@@ -214,7 +215,7 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
               {members.map((member, index) => <Pressable key={member.id} accessibilityRole="button" accessibilityLabel={`View ${member.name} game details`} onPress={() => setMemberPlayer(member.id === "me" ? data.user : data.users.find(player => player.id === member.id) || existingParty?.members.find(player => player.id === member.id) || invited.find(player => player.id === member.id) || { id: member.id, name: member.name, game: game.id, online: false, style: "Not provided", rank: "Not provided" })} style={s.member}>
                 <View><Avatar name={index === 0 ? data.user.name : member.name} source={member.image} size={48} />{index === 0 && <View style={s.crown}><SvgUri uri={crown} width={13} height={10} /></View>}</View>
                 <Text style={s.memberName}>{member.name}</Text>
-                {!!selectedGame && <Text numberOfLines={1} style={[styles.muted, { maxWidth: 72, textAlign: "center" }]}>{memberPositionSummary(visibleMemberDetails.players[member.id === "me" ? data.user.id : member.id])}</Text>}
+                {!!selectedGame && <Text numberOfLines={1} style={[styles.muted, { maxWidth: 72, textAlign: "center" }]}>{memberGameSummary(game.id, visibleMemberDetails.players[member.id === "me" ? data.user.id : member.id])}</Text>}
               </Pressable>)}
               {Array.from({ length: Math.max(0, capacity - members.length - pendingInvites - invited.length) }, (_, index) => <Pressable key={`invite-${index}`} accessibilityRole="button" accessibilityLabel="Invite player" accessibilityHint="Tap to invite. Hold to remove this spot." delayLongPress={500} onPressIn={() => { heldSpot.current = false; }} onLongPress={() => { heldSpot.current = true; openSpotMenu(); }} onPress={() => { if (!heldSpot.current) openInviteScreen(); }} style={s.member}>
                 <View style={s.inviteCircle}><SvgUri uri={plus} width={16} height={16} /></View>
@@ -236,8 +237,8 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
             <Field accessibilityLabel="Discord invite or channel link" placeholder="https://discord.gg/your-invite" value={discordLink} onChangeText={setDiscordLink} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
             <Text style={[styles.muted, styles.cardTextInset]}>Paste this party’s Discord invite or channel link. Channel links require members to already have server access.</Text>
           </View>
-          {selectedGame && <View style={s.section}>
-            <Text style={s.label}>Game map</Text>
+          {!!selectedGame && <View style={s.section}>
+            <Text style={s.label}>{modeLabelFor(game.id)}</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Choose game map" onPress={() => setMenu("map")} style={s.map}>
               <View style={{ flex: 1, gap: 4 }}><Text style={s.mapName}>{mode}</Text><Text style={s.description}>{modeDetails[mode] || game.name}</Text></View>
               <SvgUri uri={dropdown} width={24} height={24} />
@@ -265,7 +266,7 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
       <Modal visible={menu === "map" || menu === "tags"} transparent animationType="fade" onRequestClose={() => setMenu(null)}>
         <Pressable style={s.overlay} onPress={() => setMenu(null)}>
           <Pressable style={s.sheet} onPress={() => {}} accessibilityViewIsModal>
-            <Text style={styles.title}>{menu === "map" ? "Game map" : menu === "tags" ? "Party’s playstyle" : "Invite"}</Text>
+            <Text style={styles.title}>{menu === "map" ? modeLabelFor(game.id) : menu === "tags" ? "Party’s playstyle" : "Invite"}</Text>
             {menu === "map" && game.modes.map(value => <Pressable key={value} style={s.option} onPress={() => { setMode(value); setMenu(null); }}><Text style={[s.mapName, value === mode && { color: colors.brand }]}>{value}</Text><Text style={s.description}>{modeDetails[value] || game.name}</Text></Pressable>)}
             {menu === "tags" && <>
               <Text style={s.description}>Choose up to 5 playstyles · {tags.length}/5 selected</Text>
@@ -294,7 +295,7 @@ export default function CreateParty({ existingParty }: { existingParty?: Party }
           </GlassSurface>
         </View>
       </Modal>
-      <PartyGamePicker visible={gamePicker} onClose={() => setGamePicker(false)} onSelect={next => { setSelectedGame(next.id); setMode(next.modes[0]); }} />
+      <PartyGamePicker visible={gamePicker} onClose={() => setGamePicker(false)} onSelect={next => { setSelectedGame(next.id); setMode(next.modes[0]); setCapacity(Math.max(journeyGame(next.id)?.capacity || 5, baseMembers.length + pendingInvites + invited.length)); }} />
       {memberPlayer && selectedGame && <PartyMemberSheet key={`${memberPlayer.id}:${game.id}`} name={memberPlayer.name} game={game.id} detail={visibleMemberDetails.players[memberPlayer.id]} onClose={() => setMemberPlayer(null)} onRemove={memberPlayer.id !== data.user.id && (!existingParty || existingParty.owner === data.user.id) ? removeMember : undefined} onSave={value => { setMemberDetails(current => ({ game: game.id, players: { ...(current?.game === game.id ? current.players : {}), [memberPlayer.id]: value } })); if (memberPlayer.id === data.user.id) void rememberGameContext(data.user.id, game.id, memberPositions(value)); }} onProfile={() => { setProfilePlayer(memberPlayer); setMemberPlayer(null); }} />}
       {memberPlayer && !selectedGame && <Modal visible animationType="slide" onRequestClose={() => setMemberPlayer(null)}><RecommendedProfile player={memberPlayer} onBack={() => setMemberPlayer(null)} /></Modal>}
       <Modal visible={!!profilePlayer} animationType="slide" onRequestClose={() => setProfilePlayer(null)}>{profilePlayer && <RecommendedProfile player={profilePlayer} onBack={() => setProfilePlayer(null)} />}</Modal>

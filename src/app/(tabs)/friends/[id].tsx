@@ -41,11 +41,8 @@ export default function FriendProfile() {
             <View style={[design.identity, { gap: 13.5, marginBottom: 8 }]}>
               <Portrait name={player.name} source={isMay ? portraits.May : friendPhotos[player.name]} online={player.online && (!demo || player.name !== "Lemon")} />
               <Text style={design.identityName}>{player.name}</Text>
-              <Pressable accessibilityRole="button" style={[design.pill, { backgroundColor: "transparent", borderColor: "white", borderWidth: 1 }]} onPress={() => {
-                router.push(shared && party ? { pathname: "/connect-discord", params: { id: party.id, ...(fromHome ? { fromHome: "1" } : {}) } } : "/games");
-              }}><Text style={design.pillText}>Discord</Text></Pressable>
+              <DiscordProfileLink compact name={player.name} link={player.discord_url} />
             </View>
-            <DiscordProfileLink name={player.name} link={player.discord_url} />
             <ErrorText message={info} />
             {party && (
               <View style={styles.section}>

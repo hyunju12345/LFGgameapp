@@ -1,3 +1,4 @@
+import { journeyGames } from "../src/game-definitions.ts";
 import { normalizeMemberDetails } from "../src/party-member-details.ts";
 import { normalizePartyPreferences } from "../src/party-preferences.ts";
 import http from "node:http";
@@ -35,7 +36,7 @@ CREATE TABLE IF NOT EXISTS notifications(id TEXT PRIMARY KEY,user_id TEXT REFERE
 const notify = (user, kind, target, name, title, detail) => run("INSERT INTO notifications VALUES(?,?,?,?,?,?,?,?)", randomUUID(), user, kind, target, name, title, detail, Date.now());
 db.exec(`CREATE TABLE IF NOT EXISTS current_parties(user_id TEXT PRIMARY KEY REFERENCES users(id),party_id TEXT REFERENCES parties(id) ON DELETE CASCADE);`);
 if (!db.prepare("PRAGMA table_info(parties)").all().some(column => column.name === "discord_url")) db.exec("ALTER TABLE parties ADD COLUMN discord_url TEXT NOT NULL DEFAULT ''");
-const libraryDefaults = ["lol", "steam:477160", "steam:1262540", "steam:467360"];
+const libraryDefaults = [...journeyGames.map(game => game.id), "steam:477160", "steam:1262540", "steam:467360"];
 const catalogueDefaults = [
  {id:"steam:477160",steamId:477160,name:"Human: Fall Flat",modes:["Default"]},
  {id:"steam:1262540",steamId:1262540,name:"Need for speed",modes:["Default"]},
@@ -43,6 +44,7 @@ const catalogueDefaults = [
 ];
 for (const game of catalogueDefaults) db.prepare("INSERT OR IGNORE INTO game_catalog VALUES(?,?)").run(game.id,JSON.stringify(game));
 const games = new Set([
+  ...journeyGames.map(game => game.id),
   "lol",
   "valorant",
   "overwatch",

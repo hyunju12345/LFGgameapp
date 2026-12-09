@@ -1,3 +1,4 @@
+import { journeyGames } from "./game-definitions";
 import { previewMatchFor } from "./preview-match";
 import type { ImageSourcePropType } from "react-native";
 export type Player = {
@@ -51,6 +52,7 @@ export type CatalogueGame = { id: string; steamId?: number; name?: string; image
 export type Game = { id: string; steamId?: number; name: string; image: ImageSourcePropType; modes: string[] };
 export type Bootstrap = { notifications?: AppNotification[]; user: Player; users: Player[]; parties: Party[]; currentPartyId?: string | null; gameCatalog?: CatalogueGame[] };
 export const games: Game[] = [
+  ...journeyGames.filter(game => game.id !== "lol").map(game => ({ id: game.id, name: game.name, modes: game.modes, image: game.id === "mario-kart" ? require("../assets/figma/b14d6.png") : require("../assets/games/super-smash-bros.jpg") })),
   {
     id: "lol",
     name: "League of Legends",
@@ -88,7 +90,8 @@ export const games: Game[] = [
     modes: ["Discover", "Friends"],
   },
 ];
-export const libraryDefaults: Game[] = [games[0],
+export const libraryDefaults: Game[] = [
+  ...journeyGames.map(item => games.find(game => game.id === item.id)!),
   { id: "steam:477160", steamId: 477160, name: "Human: Fall Flat", image: require("../assets/figma/85abf.png"), modes: ["Default"] },
   { id: "steam:1262540", steamId: 1262540, name: "Need for speed", image: require("../assets/figma/a0440.png"), modes: ["Default"] },
   { id: "steam:467360", steamId: 467360, name: "Off-peak", image: require("../assets/figma/ce94e.png"), modes: ["Default"] },
@@ -111,33 +114,37 @@ export function registerGames(items: CatalogueGame[]): Game[] {
     return game;
   });
 }
-export const gameById = (id?: string): Game => catalogue.get(id || "lol") || (id?.startsWith("steam:") ? registerGames([{id}])[0] : games[0]);
+export const gameById = (id?: string): Game => catalogue.get(id || "lol") || (id?.startsWith("steam:") ? registerGames([{id}])[0] : games.find(game => game.id === "lol")!);
 export function updateCatalogueGame(item: CatalogueGame): Game {
   if (libraryDefaults.some(game => game.id === item.id)) return gameById(item.id);
   catalogue.delete(item.id);
   return registerGames([item])[0];
 }
 export const avatars = {
+  boo: require("../assets/avatars/unique/boo.png"),
+  rooky: require("../assets/avatars/unique/rooky.png"),
+  sage: require("../assets/avatars/unique/sage.png"),
+  rio: require("../assets/avatars/unique/rio.png"),
   nova: require("../assets/avatars/web/green.jpeg"),
   kai: require("../assets/avatars/web/fox.png"),
   sora: require("../assets/avatars/web/penguin.webp"),
   milo: require("../assets/avatars/web/bear.png"),
   yuna: require("../assets/figma/dab7e.png"),
   ren: require("../assets/figma/928a7.png"),
-  eli: require("../assets/figma/fa532.png"),
-  ari: require("../assets/figma/f0722.png"),
+  eli: require("../assets/avatars/unique/eli.png"),
+  ari: require("../assets/avatars/unique/ari.png"),
   finn: require("../assets/figma/97223.png"),
-  theo: require("../assets/figma/1d51b.png"),
+  theo: require("../assets/avatars/unique/theo.png"),
   mario: require("../assets/figma/join-requests/mario.png"),
   jinwoo: require("../assets/figma/join-requests/jinwoo.png"),
-  peach: require("../assets/figma/05e26.png"),
-  toad: require("../assets/figma/08dd4.png"),
-  coco: require("../assets/figma/dfbf2.png"),
-  rex: require("../assets/figma/1303b.png"),
-  luna: require("../assets/figma/6f074.png"),
-  zane: require("../assets/figma/ba89a.png"),
-  nico: require("../assets/figma/94d7a.png"),
-  ivy: require("../assets/figma/2dc40.png"),
+  peach: require("../assets/avatars/unique/peach.png"),
+  toad: require("../assets/avatars/unique/toad.png"),
+  coco: require("../assets/avatars/unique/coco.png"),
+  rex: require("../assets/avatars/unique/rex.png"),
+  luna: require("../assets/avatars/unique/luna.png"),
+  zane: require("../assets/avatars/unique/zane.png"),
+  nico: require("../assets/avatars/unique/nico.png"),
+  ivy: require("../assets/avatars/unique/ivy.png"),
   ian: require("../assets/figma/1d51b.png"),
   martin: require("../assets/figma/fc5bb.png"),
   raina: require("../assets/figma/6cacd.png"),
@@ -172,9 +179,10 @@ export const preview: Bootstrap = {
     ...[
       ["valorant", "Nova", "Duelist"], ["valorant", "Kai", "Initiator"], ["valorant", "Yuna", "Controller"], ["valorant", "Ren", "Sentinel"], ["valorant", "Eli", "Fill"],
       ["overwatch", "Sora", "Tank"], ["overwatch", "Milo", "Support"], ["overwatch", "Ari", "Damage"], ["overwatch", "Finn", "Support"], ["overwatch", "Theo", "Tank"],
-      ["mario-kart", "Mario", ""], ["mario-kart", "Jinwoo", ""], ["mario-kart", "Peach", ""], ["mario-kart", "Toad", ""], ["mario-kart", "Coco", ""],
-      ["super-smash-bros", "Rex", ""], ["super-smash-bros", "Luna", ""], ["super-smash-bros", "Zane", ""], ["super-smash-bros", "Nico", ""], ["super-smash-bros", "Ivy", ""],
-    ].map(([game, name, role], index) => ({ ...player(name.toLowerCase(), name, game), friendStatus: null, style: index % 3 === 0 ? "Competitive" : "Chill", rank: game === "valorant" ? "Gold" : "Casual", demoRoles: role ? [role] : [], playPreferences: [index % 3 === 0 ? "Competitive" : "For fun", index % 3 === 0 ? "22:00–24:00" : index % 3 === 1 ? "19:00–23:00" : "14:00–18:00", index % 2 ? "No mic" : "Voice chat"] })),
+      ["mario-kart", "Mario", ""], ["mario-kart", "Jinwoo", ""], ["mario-kart", "Peach", ""], ["mario-kart", "Toad", ""], ["mario-kart", "Coco", ""], ["mario-kart", "Boo", ""], ["mario-kart", "Rooky", ""],
+      ["super-smash-bros", "Rex", ""], ["super-smash-bros", "Luna", ""], ["super-smash-bros", "Zane", ""], ["super-smash-bros", "Nico", ""], ["super-smash-bros", "Ivy", ""], ["super-smash-bros", "Sage", ""], ["super-smash-bros", "Rio", ""],
+    ].map(([game, name, role], index) => ({ ...player(name.toLowerCase(), name, game), friendStatus: ["Toad", "Luna", "Peach", "Rex"].includes(name) ? "accepted" : null, style: index % 3 === 0 ? "Competitive" : "Chill", rank: game === "valorant" ? "Gold" : "Casual", demoRoles: role ? [role] : [], playPreferences: [index % 3 === 0 ? "Competitive" : "For fun", index % 3 === 0 ? "22:00–24:00" : index % 3 === 1 ? "19:00–23:00" : "14:00–18:00", index % 2 ? "No mic" : "Voice chat"] })),
+    player("ian", "Ian"),
     player("may", "May"),
     player("jessica", "Jessica", "valorant"),
     player("lemon", "Lemon", "overwatch"),

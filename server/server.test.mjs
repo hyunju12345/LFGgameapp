@@ -267,21 +267,21 @@ test("Steam catalogue discovery, pagination, saved library isolation, and creati
     const a = (await req("/auth/register", "", "POST", { name: "Steam test", email: "steam@example.test", password: "catalogue-test-password" })).data.token;
     const b = (await req("/auth/register", "", "POST", { name: "Other test", email: "steam2@example.test", password: "catalogue-test-password" })).data.token;
     const before = (await req("/games/library", a)).data;
-    assert.equal(before.length, 4);
+    assert.equal(before.length, 6);
     const invalid = await req("/games/library", a, "POST", { ids: ["steam:9990001", "steam:9990002"] });
     assert.equal(invalid.status, 404);
-    assert.equal((await req("/games/library", a)).data.length, 4);
+    assert.equal((await req("/games/library", a)).data.length, 6);
     const added = await req("/games/library", a, "POST", { ids: ["steam:9990001", "steam:9990001"] });
     assert.equal(added.status, 200);
-    assert.equal(added.data.length, 5);
-    assert.equal((await req("/games/library", a, "POST", { ids: ["steam:9990001"] })).data.length, 5);
-    assert.equal((await req("/games/library", b)).data.length, 4);
+    assert.equal(added.data.length, 7);
+    assert.equal((await req("/games/library", a, "POST", { ids: ["steam:9990001"] })).data.length, 7);
+    assert.equal((await req("/games/library", b)).data.length, 6);
     const removed = await req("/games/library", a, "POST", { ids: [], removeIds: ["steam:9990001", "lol"] });
     assert.equal(removed.status, 200);
-    assert.equal(removed.data.length, 3);
+    assert.equal(removed.data.length, 5);
     assert.ok(!removed.data.some(game => game.id === "lol" || game.id === "steam:9990001"));
-    assert.equal((await req("/games/library", b)).data.length, 4);
-    assert.equal((await req("/games/library", a)).data.length, 3);
+    assert.equal((await req("/games/library", b)).data.length, 6);
+    assert.equal((await req("/games/library", a)).data.length, 5);
     assert.equal((await req("/games/steam:9990001")).data.name, "Test & Game");
     const party = await req("/parties", a, "POST", { name: "Steam squad", game: "steam:9990001", mode: "Default", tags: [], capacity: 5, is_open: true });
     assert.equal(party.status, 200);
@@ -348,4 +348,34 @@ test("friend request rejection is recipient-only and preserves accepted friendsh
   await req("/friends", at, "POST", { userId: b.id }); await req("/friends", bt, "POST", { userId: a.id });
   assert.equal((await req("/friends/reject", bt, "POST", { userId: a.id })).status, 404);
   assert.equal((await req("/bootstrap", bt)).data.users.find(user => user.id === a.id).friendStatus, "accepted");
+});
+
+test("LoL, Mario Kart and Smash: create, invite, accept, join, picks and private approval", async () => {
+  const login = async name => (await req("/auth/login", "", "POST", { email: `${name}@requests.test`, password: "requests-password-123" })).data.token;
+  const owner = await login("Owner"), guest = await login("Guest"), other = await login("Other");
+  const gu = (await req("/bootstrap", guest)).data.user;
+  const library = (await req("/games/library", owner)).data;
+  for (const [game, mode, capacity, character, positions] of [
+    ["lol", "Normal Draft", 5, "Lux", ["Support", "Mid"]],
+    ["mario-kart", "VS Race", 4, "Yoshi", []],
+    ["super-smash-bros", "Team Battle", 4, "Kirby", []],
+  ]) {
+    assert.ok(library.some(item => item.id === game), `${game} is a default`);
+    const created = await req("/parties", owner, "POST", { name: `${game} journey`, game, mode, capacity, tags: ["For fun"], is_open: true, invitees: [gu.id], preferences: { goal: "casual", microphone: "optional", rounds: 3 } });
+    assert.equal(created.status, 200, JSON.stringify(created.data));
+    const id = created.data.id;
+    assert.equal(created.data.pendingInvites, 1);
+    assert.equal((await req("/bootstrap", guest)).data.parties.find(p => p.id === id).invited, true);
+    assert.equal((await req(`/parties/${id}/join`, guest, "POST")).status, 200);
+    assert.equal((await req(`/parties/${id}/join`, other, "POST")).status, 200);
+    const detail = await req(`/parties/${id}/member-details`, guest, "PATCH", { detail: { position: positions[0] || "", positions, character } });
+    assert.equal(detail.status, 200); assert.equal(detail.data.memberDetails.game, game);
+    assert.equal(detail.data.memberDetails.players[gu.id].character, character);
+    assert.equal(detail.data.mode, mode); assert.equal(detail.data.game, game);
+    assert.equal(detail.data.pendingInvites, 0); assert.equal(detail.data.members.length, 3);
+    const privateParty = (await req("/parties", owner, "POST", { name: `${game} private`, game, mode, capacity: 2, tags: [], is_open: false })).data;
+    assert.equal((await req(`/parties/${privateParty.id}/requests`, guest, "POST")).status, 200);
+    assert.equal((await req(`/parties/${privateParty.id}/requests`, owner, "PATCH", { userId: gu.id, action: "accept" })).status, 200);
+    assert.ok((await req("/bootstrap", guest)).data.notifications.some(n => n.kind === "request-accepted" && n.targetId === privateParty.id));
+  }
 });

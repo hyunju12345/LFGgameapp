@@ -1,3 +1,4 @@
+import { migrateJourneyLibrary } from "./game-definitions";
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
@@ -5,11 +6,19 @@ import { CatalogueGame, Game, gameById, libraryDefaults, registerGames, updateCa
 import { useStore } from "./store";
 const storageKey = "partyup.demo.games.v1";
 async function readLocal(): Promise<CatalogueGame[] | null> {
-  if (Platform.OS === "web") return JSON.parse(localStorage.getItem(storageKey) || "null");
-  const count = Number(await SecureStore.getItemAsync(storageKey + ".count")) || 0;
-  if (!count) return null;
-  const chunks = await Promise.all(Array.from({ length: count }, (_, i) => SecureStore.getItemAsync(`${storageKey}.${i}`)));
-  return JSON.parse(chunks.join(""));
+  let raw: CatalogueGame[] | null = null;
+  if (Platform.OS === "web") raw = JSON.parse(localStorage.getItem(storageKey) || "null");
+  else {
+    const count = Number(await SecureStore.getItemAsync(storageKey + ".count")) || 0;
+    if (count) raw = JSON.parse((await Promise.all(Array.from({ length: count }, (_, i) => SecureStore.getItemAsync(`${storageKey}.${i}`)))).join(""));
+  }
+  const migrationKey = storageKey + ".nintendo-added";
+  const migrated = Platform.OS === "web" ? localStorage.getItem(migrationKey) : await SecureStore.getItemAsync(migrationKey);
+  if (!migrated) {
+    if (raw) { raw = migrateJourneyLibrary(raw, libraryDefaults.map(encode)); await writeLocal(raw); }
+    if (Platform.OS === "web") localStorage.setItem(migrationKey, "1"); else await SecureStore.setItemAsync(migrationKey, "1");
+  }
+  return raw;
 }
 async function writeLocal(games: CatalogueGame[]) {
   const json = JSON.stringify(games);

@@ -4,7 +4,7 @@ import { withoutPartyMember } from "../party-members";
 import { JoinRequests } from "../join-requests";
 import { rememberGameContext } from "../recommendation-memory";
 import type { MemberGameDetails } from "../party-member-details";
-import { memberPositionSummary, memberPositions } from "../party-member-details";
+import { memberGameSummary, memberPositions } from "../party-member-details";
 import { PartyMemberSheet } from "../party-member-sheet";
 import type { Player } from "../data";
 import React, { useEffect, useState } from "react";
@@ -99,7 +99,7 @@ export default function ConnectDiscord() {
       <GameBanner game={party.game} subtitle={party.mode} />
       {party.preferences && <View style={styles.card}><Text style={styles.label}>Party Preferences</Text><Text style={styles.text}>{goalLabels[party.preferences.goal]} · {microphoneLabels[party.preferences.microphone]}</Text><Text style={styles.muted}>{party.preferences.rounds === null ? "Flexible session" : `${party.preferences.rounds} planned round${party.preferences.rounds === 1 ? "" : "s"}`}</Text></View>}
       <View style={{ gap: 8 }}><Text style={[styles.label, styles.cardTextInset]}>Party members · {party.members.length}/{party.capacity}</Text><Text accessibilityLiveRegion="polite" style={[styles.muted, styles.cardTextInset]}>{party.members.length} joined · {pending} awaiting acceptance · {Math.max(0, party.capacity - party.members.length - pending)} open spots</Text></View>
-      <View style={[styles.row, { flexWrap: "wrap", gap: 16, alignItems: "flex-start" }]}>{party.members.map(member => <Pressable key={member.id} accessibilityRole="button" accessibilityLabel={`View ${member.name} game details`} onPress={() => setMemberPlayer(member)} style={{ width: 48, alignItems: "center", gap: 8 }}><Avatar name={member.name} /><Text style={styles.muted}>{member.name}</Text><Text numberOfLines={1} style={[styles.muted, { maxWidth: 72 }]}>{party.memberDetails?.game === party.game ? memberPositionSummary(party.memberDetails.players[member.id]) : "Not set"}</Text></Pressable>)}
+      <View style={[styles.row, { flexWrap: "wrap", gap: 16, alignItems: "flex-start" }]}>{party.members.map(member => <Pressable key={member.id} accessibilityRole="button" accessibilityLabel={`View ${member.name} game details`} onPress={() => setMemberPlayer(member)} style={{ width: 48, alignItems: "center", gap: 8 }}><Avatar name={member.name} /><Text style={styles.muted}>{member.name}</Text><Text numberOfLines={1} style={[styles.muted, { maxWidth: 72 }]}>{memberGameSummary(party.game, party.memberDetails?.game === party.game ? party.memberDetails.players[member.id] : undefined)}</Text></Pressable>)}
         {owner && Array.from({ length: Math.max(0, party.capacity - party.members.length - pending) }, (_, index) => <Pressable key={`empty-${index}`} accessibilityRole="button" accessibilityLabel="Invite player" onPress={() => router.push({ pathname: "/party/[id]", params: { id: party.id, invite: "1", ...(fromHome ? { fromHome: "1" } : {}) } })} style={{ width: 48, alignItems: "center", gap: 8 }}><View style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderStyle: "dashed", borderColor: "#959595", alignItems: "center", justifyContent: "center" }}><SvgUri uri={Asset.fromModule(require("../../assets/figma/c54d1.svg")).uri} width={16} height={16} /></View><Text style={styles.muted}>Invite</Text></Pressable>)}
       </View>
       <View style={styles.card}>

@@ -15,7 +15,7 @@ const history = [
   { game: "valorant", mode: "Unrated", date: "Nov 8, 2026", result: "Victory" },
 ];
 export function RecommendedProfile({ player, onBack }: { player: Player; onBack?: () => void }) {
-  const { data, demo, request, refresh } = useStore();
+  const { demo, request, refresh } = useStore();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [matchExpanded, setMatchExpanded] = useState(false);
@@ -68,11 +68,11 @@ export function RecommendedProfile({ player, onBack }: { player: Player; onBack?
         </LinearGradient>
         </Pressable>}
         {!onBack && <View style={s.actions}>
-          <Pressable accessibilityRole="button" onPress={() => { const party = data.parties.find(p => p.members.some(m => m.id === player.id) && p.members.some(m => m.id === data.user.id)); router.push(party ? { pathname: "/connect-discord", params: { id: party.id } } : "/games"); }} style={[s.action, s.message]}><Text style={s.actionText}>Discord</Text></Pressable>
+          <DiscordProfileLink compact name={player.name} link={player.discord_url} />
           <Pressable accessibilityRole="button" disabled={busy || (player.friendStatus === "pending" && !player.incoming)} onPress={() => void add()} style={[s.action, { backgroundColor: colors.brand }]}><Text style={s.actionText}>{busy ? "…" : player.friendStatus === "pending" ? player.incoming ? "Accept" : "Requested" : "Add friend"}</Text></Pressable>
         </View>}
       </View>
-      <DiscordProfileLink name={player.name} link={player.discord_url} />
+      {!!onBack && <DiscordProfileLink compact name={player.name} link={player.discord_url} />}
       {!!error && <ErrorText message={error} />}
       <View style={{ gap: 24 }}>
         <View style={{ gap: 16 }}><Text style={s.title}>Play preferences</Text>

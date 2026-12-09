@@ -1,0 +1,1 @@
+Distinct fictional prototype avatars: DiceBear Bottts, https://www.dicebear.com/styles/bottts/ (Pablo Stanley, free for personal and commercial use). Downloaded 2026-12-09 using one stable Tomoru seed per player. Existing original profiles are preserved.

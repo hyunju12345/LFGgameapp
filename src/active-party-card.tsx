@@ -9,7 +9,6 @@ import { DesignIcon } from "./figma-screens";
 import { TeamPartyOptions } from "./team-party-options";
 import { useStore } from "./store";
 import { Party, gameById } from "./data";
-const faces = [require("../assets/figma/a6ea2.png"), require("../assets/figma/08dd4.png"), require("../assets/figma/dfbf2.png"), require("../assets/figma/05e26.png")];
 export function ActivePartyCard({ party, demo = false, compact = false, fromHome = false }: { party?: Party; demo?: boolean; compact?: boolean; fromHome?: boolean }) {
   const { data } = useStore();
   if (!party) return null;
@@ -17,7 +16,7 @@ export function ActivePartyCard({ party, demo = false, compact = false, fromHome
   const game = gameById(party?.game || "lol");
   const isActive = party?.active ?? !compact;
   const name = party?.name || "Team Korea";
-  const exampleFaces = !demo ? null : !party || party.id === "team-korea" ? faces : party.id === "team-parsons" ? [faces[1], faces[0], require("../assets/figma/97223.png")] : party.id.startsWith("toad-lover") ? [faces[3], faces[1], faces[0], require("../assets/figma/97223.png")] : null;
+  const ownerName = [data.user, ...data.users, ...party.members].find(player => player.id === party.owner)?.name || "Player";
   return <View style={{ position: "relative" }}><Pressable accessibilityRole="button" accessibilityLabel={`Open ${name}`}
     onPress={() => router.push({ pathname: "/connect-discord", params: { id: party?.id || "team-korea", ...(fromHome ? { fromHome: "1" } : {}) } })} style={[s.card, compact && { minHeight: 120 }]}>
     <Image source={party?.game === "mario-kart" ? require("../assets/figma/b14d6.png") : game.image} style={s.background} resizeMode="cover" />
@@ -25,11 +24,11 @@ export function ActivePartyCard({ party, demo = false, compact = false, fromHome
     <View style={{ flex: 1, gap: 16, paddingRight: owner ? 28 : 0 }}>
       <View style={{ gap: 4 }}>
         {compact ? <View style={[styles.row, { gap: 4 }]}>{isActive && <SvgUri uri={Asset.fromModule(require("../assets/figma/ddc35.svg")).uri} width={6} height={6} />}<Text style={s.name}>{name}</Text></View> : <><View style={[styles.row, { gap: 4 }]}><SvgUri uri={Asset.fromModule(require("../assets/figma/ddc35.svg")).uri} width={6} height={6} /><Text style={s.live}>Live</Text></View><Text style={s.name}>{name}</Text></>}
-        <View style={{ gap: 4, opacity: .8 }}><Text style={s.subtitle}>{party && party.owner !== "preview" && demo ? `${party.owner === "harry" ? "Harry" : "Toad"}’s party` : "Your party"} • {game.name}</Text><Text style={s.caption}>{party?.status || (demo ? "In match • 18 min" : `${party?.members.length}/${party?.capacity} players`)}</Text></View>
+        <View style={{ gap: 4, opacity: .8 }}><Text style={s.subtitle}>{party && party.owner !== "preview" && demo ? `${ownerName}’s party` : "Your party"} • {game.name}</Text><Text style={s.caption}>{`${party.members.length}/${party.capacity} players${party.invited ? " · Invited" : ""}`}</Text></View>
       </View>
       <View style={[styles.row, { gap: 6 }]}>
-        <View style={[styles.row, { gap: 0 }]}>{exampleFaces ? exampleFaces.map((source, i) => <Image key={i} source={source} style={[s.avatar, i < exampleFaces.length - 1 && { marginRight: -4 }]} />) : party?.members.slice(0, 4).map((member, i) => <View key={member.id} style={i < 3 ? { marginRight: -4 } : undefined}><Avatar name={member.name} source={demo && member.id === "harry" || demo && member.id === "toad" ? require("../assets/figma/97223.png") : undefined} size={24} /></View>)}</View>
-        {((demo && (!party || party.id === "team-korea")) || (party?.members.length || 0) > 4) && <View style={s.more}><Text style={s.moreText}>+{demo && (!party || party.id === "team-korea") ? 1 : party!.members.length - 4}</Text></View>}
+        <View style={[styles.row, { gap: 0 }]}>{party.members.slice(0, 4).map((member, i) => <View key={member.id} style={i < 3 ? { marginRight: -4 } : undefined}><Avatar name={member.name} size={24} /></View>)}</View>
+        {((party?.members.length || 0) > 4) && <View style={s.more}><Text style={s.moreText}>+{party!.members.length - 4}</Text></View>}
       </View>
     </View>
     <DesignIcon name="editNext" size={24} />

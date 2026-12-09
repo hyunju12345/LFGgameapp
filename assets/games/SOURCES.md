@@ -1,0 +1,1 @@
+Super Smash Bros. Ultimate: Nintendo official site hero artwork, https://www.smashbros.com/assets_v2/img/top/hero01_en.jpg (downloaded 2026-12-09). Used in the student prototype. Mario Kart artwork reuses the supplied Figma asset b14d6.png.

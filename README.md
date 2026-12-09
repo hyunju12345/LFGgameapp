@@ -126,3 +126,30 @@ Private-party visitors can request entry; owners review party-labelled requests 
 Recommendation cards use one-line preference summaries. The guest catalogue includes separate fictional players for VALORANT, Overwatch, Mario Kart and Super Smash Bros.; these are example profiles, not live activity. Avatar image provenance is in `assets/avatars/web/SOURCES.md`.
 
 Owners can remove other members from the member sheet after confirmation. Capacity remains unchanged; removed members’ role picks and current-party pointers are cleared. Vacant spots reuse the original gray Invite control, aligned to member avatar tops. Custom position entry is an explicit mode that disables preset roles; notification rows use consistent event icons and chevrons linking to action screens.
+
+## 세 게임 데모 및 사용자 여정 검증 (2026-12-09)
+
+기본 라이브러리는 League of Legends, Mario Kart, Super Smash Bros. Ultimate를 포함합니다. 기존에 저장한 라이브러리에는 Nintendo 두 게임을 한 번만 추가하며, 기존 게임은 유지합니다. 게임 선택에 따라 추천 명단, 매칭 정보, 모드, 정원과 Champion / Character / Fighter 입력이 달라집니다. Nintendo 게임에는 LoL 포지션 선택을 표시하지 않습니다.
+
+| 게임 | 공개 친구 파티 | 비공개 신청 | 받은 초대 | 방장 승인 데모 |
+| --- | --- | --- | --- | --- |
+| League of Legends | May’s game | Ian’s Ranked Squad | Hailey’s ARAM Night | Team Korea |
+| Mario Kart | Rainbow Racers (Toad) | Peach’s Kart Club | Coco’s Battle Room | My Kart Crew |
+| Super Smash Bros. Ultimate | Smash After Class (Luna) | Rex’s Team Battle | Ivy’s Smash Arena | My Smash Squad |
+
+브라우저 모바일 403×874에서 세 게임 각각 다음 흐름을 검증했습니다.
+- Make Party → 게임 선택 → 게임별 멤버 정보 입력 → 추천 플레이어 초대 → 생성 완료. 생성된 테스트 파티: LoL Evening Squad, Rainbow Evening Crew, Smash Study Squad.
+- 공개 친구 파티 → Join party → 멤버 수 증가 및 참여 후 상태.
+- 비공개 파티 → Request to Join → Request pending.
+- 받은 초대 → Accept invitation → 멤버 추가 및 대기 초대 수 감소.
+- 방장 파티 → 요청 펼치기 → Accept → 해당 멤버 추가 및 남은 요청 수 감소.
+- 홈 Join friend’s game은 파티가 있는 친구만 표시하고 모두 파티로 이동. 카드 12px 패딩, 긴 게임명 한 줄 말줄임 확인.
+- 친구/추천 프로필의 Discord UI는 단일 Discord ↗ 버튼. 연결 URL이 있으면 해당 URL, 없으면 Discord 앱 웹 진입점으로 이동합니다.
+
+발견 및 수정: Smash 미등록으로 LoL 정보가 표시되던 문제, Nintendo의 LoL 포지션 노출, 공통 추천 프로필 반복, 새 프로필 이미지 중복, 파티 카드의 고정 멤버/방장 표시, 긴 게임명 여백, 홈 카드의 서로 다른 목적지, 중복 Discord 카드. 게임 미선택 조건은 빈 문자열 대신 boolean으로 처리하여 개발 View 텍스트 경고도 수정했습니다.
+
+자동 검증은 각 게임의 서버 생성·초대·수락·공개 참여·캐릭터 저장·비공개 승인·알림, 추천 명단 분리, 기본 라이브러리 이관, 아바타 이미지 중복을 포함합니다. `npm test`, `npm run typecheck`, `./node_modules/.bin/eslint src`로 재검사합니다.
+
+GitHub Pages는 기기 내 예시 데이터를 사용하는 프로토타입입니다. 실제 여러 계정 간 요청/승인/알림은 로컬 API 통합 테스트로 검증했으며, 실제 Discord 인증과 외부 서버 접근은 이 테스트 범위에 포함하지 않습니다. 브라우저에서 수행한 테스트 결과는 해당 브라우저에 저장됩니다. 다른 브라우저/새 저장소에서는 위 기본 시나리오로 시작합니다.
+
+발표 순서: 홈 친구 게임 → Mario Kart 공개 참여 → Smash 비공개 신청 → 내 파티 요청 승인 → 새 게임 선택 후 파티 생성·초대 → 알림과 단일 Discord 버튼 확인.
