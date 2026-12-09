@@ -31,20 +31,20 @@ export function JoinRequests({ partyId, initiallyExpanded = false }: { partyId?:
     setBusy(`${party.id}:${player.id}`); setError("");
     try { await review(party, player, accept); } catch (e) { setError((e as Error).message); } finally { setBusy(""); }
   }
-  return <View style={s.card}>
+  return <View style={requestStyles.card}>
     <Pressable accessibilityRole="button" accessibilityLabel={`Request to Join, ${requests.length} pending`} accessibilityState={{ expanded }} onPress={() => { setExpanded(!expanded); setError(""); }} style={styles.spread}>
-      <View style={[styles.row, { gap: 8 }]}><Text style={s.title}>Request to Join</Text><Text style={[s.title, { color: colors.brand }]}>{requests.length}</Text></View>
+      <View style={[styles.row, { gap: 8 }]}><Text style={requestStyles.title}>Request to Join</Text><Text style={[requestStyles.title, { color: colors.brand }]}>{requests.length}</Text></View>
       <SvgUri uri={Asset.fromModule(require("../assets/figma/join-requests/chevron.svg")).uri} width={24} height={24} style={{ transform: [{ rotate: expanded ? "-90deg" : "90deg" }] }} />
     </Pressable>
-    {expanded && requests.map(({ party, player }) => <View key={`${party.id}:${player.id}`} style={s.row}>
+    {expanded && requests.map(({ party, player }) => <View key={`${party.id}:${player.id}`} style={requestStyles.row}>
       <Avatar name={player.name} source={photos[player.id]} size={40} />
-      <View style={{ flex: 1, gap: 4 }}><Text numberOfLines={1} style={s.title}>{player.name}</Text><Text numberOfLines={1} style={s.detail}>{party.name}</Text></View>
+      <View style={{ flex: 1, gap: 4 }}><Text numberOfLines={1} style={requestStyles.title}>{player.name}</Text><Text numberOfLines={1} style={requestStyles.detail}>{party.name}</Text></View>
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Reject ${player.name} for ${party.name}`} disabled={!!busy} onPress={() => void act(party, player, false)} style={[s.action, { backgroundColor: "#e7e7e7" }]}><Text style={[s.actionText, { color: "#666" }]}>Reject</Text></Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Accept ${player.name} for ${party.name}`} disabled={!!busy} onPress={() => void act(party, player, true)} style={s.action}>{busy === `${party.id}:${player.id}` ? <ActivityIndicator color="white" /> : <Text style={s.actionText}>Accept</Text>}</Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Reject ${player.name} for ${party.name}`} disabled={!!busy} onPress={() => void act(party, player, false)} style={[requestStyles.action, { backgroundColor: "#e7e7e7" }]}><Text style={[requestStyles.actionText, { color: "#666" }]}>Reject</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Accept ${player.name} for ${party.name}`} disabled={!!busy} onPress={() => void act(party, player, true)} style={requestStyles.action}>{busy === `${party.id}:${player.id}` ? <ActivityIndicator color="white" /> : <Text style={requestStyles.actionText}>Accept</Text>}</Pressable>
       </View>
     </View>)}
     {!!error && <ErrorText message={error} />}
   </View>;
 }
-const s = StyleSheet.create({ card: { backgroundColor: colors.card, padding: 16, borderRadius: 12, gap: 24 }, row: { flexDirection: "row", alignItems: "center", gap: 12, flexWrap: "wrap" }, title: { fontFamily: "Pretendard-SemiBold", fontSize: 16, lineHeight: 19, color: "white" }, detail: { fontFamily: "Pretendard-Medium", fontSize: 12, color: colors.muted }, action: { backgroundColor: colors.brand, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, minHeight: 32, justifyContent: "center" }, actionText: { fontFamily: "Pretendard-SemiBold", fontSize: 14, color: "white" } });
+export const requestStyles = StyleSheet.create({ card: { backgroundColor: colors.card, padding: 16, borderRadius: 12, gap: 24 }, row: { flexDirection: "row", alignItems: "center", gap: 12, flexWrap: "wrap" }, title: { fontFamily: "Pretendard-SemiBold", fontSize: 16, lineHeight: 19, color: "white" }, detail: { fontFamily: "Pretendard-Medium", fontSize: 12, color: colors.muted }, action: { backgroundColor: colors.brand, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, minHeight: 32, justifyContent: "center" }, actionText: { fontFamily: "Pretendard-SemiBold", fontSize: 14, color: "white" } });

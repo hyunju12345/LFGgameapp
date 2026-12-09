@@ -1,3 +1,4 @@
+import { resolvePreviewFriend } from "../preview-friends";
 import React, { useState } from "react";
 import { Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -13,7 +14,7 @@ export default function NotificationDetail() {
   const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [accepted, setAccepted] = useState(false);
   async function accept() {
     if (!item) return; setBusy(true); setError("");
-    try { if (demo) completePreview(item.id); else { await request("/friends", "POST", { userId: item.targetId }); await refresh(); } setAccepted(true); }
+    try { if (demo) { await resolvePreviewFriend(item.targetId, true); completePreview(item.id); } else { await request("/friends", "POST", { userId: item.targetId }); await refresh(); } setAccepted(true); }
     catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }
   return <Screen title="Friend request" onBack={() => router.replace("/notifications")}>

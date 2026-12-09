@@ -322,6 +322,12 @@ async function dispatch(req, b, url) {
     const relationship = one("SELECT * FROM friends WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?)", u.id, target.id, target.id, u.id);
     return { ...profile(target), friendStatus: relationship?.status || null, incoming: relationship?.recipient === u.id };
   }
+  if (route === "/friends/reject" && method === "POST") {
+    const incoming = one("SELECT * FROM friends WHERE sender=? AND recipient=? AND status='pending'", b.userId, u.id);
+    if (!incoming) fail(404, "This request is no longer pending.");
+    run("DELETE FROM friends WHERE sender=? AND recipient=? AND status='pending'", b.userId, u.id);
+    return { ok: true };
+  }
   if (route === "/friends" && method === "POST") {
     const target = one("SELECT * FROM users WHERE id=?", b.userId);
     if (!target || target.id === u.id) fail(400, "Choose another player.");

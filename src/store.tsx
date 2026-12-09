@@ -1,3 +1,4 @@
+import { applyPreviewFriendDecision, usePreviewFriendDecisions } from "./preview-friends";
 import React, {
   createContext,
   useCallback,
@@ -169,6 +170,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
 }
 export function useStore() {
   const value = useContext(Context);
+  const decisions = usePreviewFriendDecisions();
   if (!value) throw new Error("Provider missing");
-  return value;
+  return value.demo ? { ...value, data: { ...value.data, users: value.data.users.map(player => applyPreviewFriendDecision(player, decisions)) } } : value;
 }

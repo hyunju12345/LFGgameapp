@@ -335,3 +335,17 @@ test("only an owner can remove a member; capacity remains available", async () =
   assert.equal(removed.status, 200); assert.equal(removed.data.capacity, 2); assert.equal(removed.data.members.length, 1);
   assert.equal((await req("/bootstrap", b.token)).data.currentPartyId, null);
 });
+
+test("friend request rejection is recipient-only and preserves accepted friendships", async () => {
+  const account = async name => (await req("/auth/login", "", "POST", { email: `${name}@requests.test`, password: "requests-password-123" })).data.token;
+  const at = await account("Owner"), bt = await account("Other"), ct = await account("Guest");
+  const a = (await req("/bootstrap", at)).data.user, b = (await req("/bootstrap", bt)).data.user;
+  await req("/friends", at, "POST", { userId: b.id });
+  assert.equal((await req("/friends/reject", ct, "POST", { userId: a.id })).status, 404);
+  assert.equal((await req("/friends/reject", at, "POST", { userId: b.id })).status, 404);
+  assert.equal((await req("/friends/reject", bt, "POST", { userId: a.id })).status, 200);
+  assert.equal((await req("/bootstrap", bt)).data.users.find(user => user.id === a.id).friendStatus, null);
+  await req("/friends", at, "POST", { userId: b.id }); await req("/friends", bt, "POST", { userId: a.id });
+  assert.equal((await req("/friends/reject", bt, "POST", { userId: a.id })).status, 404);
+  assert.equal((await req("/bootstrap", bt)).data.users.find(user => user.id === a.id).friendStatus, "accepted");
+});

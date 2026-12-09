@@ -1,3 +1,4 @@
+import { FriendRequests } from "../../../friend-requests";
 import { useRecommendations } from "../../../use-recommendations";
 import React, { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
@@ -42,6 +43,7 @@ export default function Friends() {
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[design.content, { paddingTop: 32 }]}>
       <FriendCodeSearch />
+      <FriendRequests />
       <ErrorText message={error} />
       {!rows.length && <Empty title="Find your people" detail="Send a friend request to a recommended teammate." />}
       {rows.map(p => (
@@ -52,7 +54,7 @@ export default function Friends() {
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={styles.label}>{p.name}</Text>
             <Text style={[styles.muted, p.online && { color: colors.brand }]}>
-              {demo ? previewDetails[p.name] : `${gameById(p.game).name} · ${p.online ? "Online" : "Offline"}`}
+              {demo ? previewDetails[p.name] || `${gameById(p.game).name} · ${p.online ? "Online" : "Offline"}` : `${gameById(p.game).name} · ${p.online ? "Online" : "Offline"}`}
             </Text>
           </View>
           <DesignIcon name="next" size={16} />

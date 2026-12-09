@@ -13,7 +13,6 @@ export function FriendCodeSearch() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState("");
-  const incoming = data.users.filter(player => player.friendStatus === "pending" && player.incoming);
   const match = result ? data.users.find(player => player.id === result.id) || result : null;
   async function pasteCode() {
     try {
@@ -66,6 +65,5 @@ export function FriendCodeSearch() {
     </View>
     <ErrorText message={error} />
     {match && row(match)}
-    {!!incoming.length && <View style={{ gap: 16 }}><Text style={[styles.label, styles.cardTextInset]}>Friend requests {incoming.length}</Text>{incoming.map(row)}</View>}
   </View>;
 }
