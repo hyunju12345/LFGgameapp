@@ -6,6 +6,7 @@ import { router, useFocusEffect } from "expo-router";
 import { Player, gameById } from "./data";
 import { Avatar, Empty, ErrorText, colors, styles } from "./ui";
 import { DesignHeader, DesignIcon, PreviewStatusBar } from "./figma-screens";
+import { resolvePreviewFriend, sendPreviewFriend } from "./preview-friends";
 import { DiscordProfileLink } from "./discord-profile-link";
 import { MatchDetails } from "./match-details";
 import { useStore } from "./store";
@@ -37,7 +38,7 @@ export function RecommendedProfile({ player, onBack }: { player: Player; onBack?
     return () => { animation.stop(); progress.removeListener(listener); };
   }, [progress, shine, match]));
   async function add() {
-    if (demo) { router.push("/auth"); return; }
+    if (demo) { if (player.incoming) await resolvePreviewFriend(player.id, true); else await sendPreviewFriend(player.id); return; }
     setBusy(true); setError("");
     try { await request("/friends", "POST", { userId: player.id }); await refresh(); }
     catch (e) { setError((e as Error).message); }

@@ -324,6 +324,12 @@ async function dispatch(req, b, url) {
     const relationship = one("SELECT * FROM friends WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?)", u.id, target.id, target.id, u.id);
     return { ...profile(target), friendStatus: relationship?.status || null, incoming: relationship?.recipient === u.id };
   }
+  if (route === "/friends/cancel" && method === "POST") {
+    const outgoing = one("SELECT * FROM friends WHERE sender=? AND recipient=? AND status='pending'", u.id, b.userId);
+    if (!outgoing) fail(404, "This request is no longer pending.");
+    run("DELETE FROM friends WHERE sender=? AND recipient=? AND status='pending'", u.id, b.userId);
+    return { ok: true };
+  }
   if (route === "/friends/reject" && method === "POST") {
     const incoming = one("SELECT * FROM friends WHERE sender=? AND recipient=? AND status='pending'", b.userId, u.id);
     if (!incoming) fail(404, "This request is no longer pending.");
@@ -418,6 +424,10 @@ async function dispatch(req, b, url) {
       if (p.is_open) fail(400, "Join this open party directly.");
       if (one("SELECT count(*) AS n FROM members WHERE party_id=?", p.id).n + one("SELECT count(*) AS n FROM party_invites WHERE party_id=?", p.id).n >= p.capacity) fail(409, "This party has no available spots.");
       run("INSERT OR IGNORE INTO join_requests VALUES(?,?)", p.id, u.id);
+      return { ok: true };
+    }
+    if (m[2] === "requests" && method === "DELETE") {
+      run("DELETE FROM join_requests WHERE party_id=? AND user_id=?", p.id, u.id);
       return { ok: true };
     }
     if (m[2] === "requests" && method === "PATCH") {

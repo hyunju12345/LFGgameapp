@@ -119,12 +119,14 @@ export function Button({
   onPress,
   busy = false,
   secondary = false,
+  muted = false,
   disabled = false,
 }: {
   title: string;
   onPress: () => void;
   busy?: boolean;
   secondary?: boolean;
+  muted?: boolean;
   disabled?: boolean;
 }) {
   return (
@@ -141,13 +143,14 @@ export function Button({
           borderWidth: 1,
           borderColor: colors.brand,
         },
-        (pressed || disabled) && { opacity: 0.6 },
+        muted && { backgroundColor: "#474747", borderWidth: 0 },
+        (pressed || disabled) && !muted && { opacity: 0.6 },
       ]}
     >
       {busy ? (
         <ActivityIndicator color="white" />
       ) : (
-        <Text style={[styles.buttonText, !secondary && { color: colors.bg }]}>{title}</Text>
+        <Text style={[styles.buttonText, !secondary && { color: colors.bg }, muted && { color: colors.muted }]}>{title}</Text>
       )}
     </Pressable>
   );

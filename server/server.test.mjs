@@ -379,3 +379,21 @@ test("LoL, Mario Kart and Smash: create, invite, accept, join, picks and private
     assert.ok((await req("/bootstrap", guest)).data.notifications.some(n => n.kind === "request-accepted" && n.targetId === privateParty.id));
   }
 });
+
+test("outgoing pending requests can be cancelled only by their sender", async () => {
+  const login = async email => (await req("/auth/login", "", "POST", { email, password: "password-test-123" })).data.token;
+  const at = await login("remove-owner@test.com"), bt = await login("remove-member@test.com");
+  const a = (await req("/bootstrap", at)).data.user, b = (await req("/bootstrap", bt)).data.user;
+  await req("/friends", at, "POST", { userId: b.id });
+  assert.equal((await req("/friends/cancel", bt, "POST", { userId: a.id })).status, 404);
+  assert.equal((await req("/friends/cancel", at, "POST", { userId: b.id })).status, 200);
+  assert.equal((await req("/bootstrap", at)).data.users.find(u => u.id === b.id).friendStatus, null);
+  await req("/friends", at, "POST", { userId: b.id }); await req("/friends", bt, "POST", { userId: a.id });
+  assert.equal((await req("/friends/cancel", at, "POST", { userId: b.id })).status, 404);
+  const p = (await req("/parties", at, "POST", { name: "Cancel pending test", game: "lol", mode: "ARAM", capacity: 3, tags: [], is_open: false })).data;
+  await req(`/parties/${p.id}/requests`, bt, "POST");
+  await req(`/parties/${p.id}/requests`, at, "DELETE");
+  assert.equal((await req("/bootstrap", at)).data.parties.find(room => room.id === p.id).joinRequests.length, 1);
+  assert.equal((await req(`/parties/${p.id}/requests`, bt, "DELETE")).status, 200);
+  assert.equal((await req("/bootstrap", at)).data.parties.find(room => room.id === p.id).joinRequests.length, 0);
+});

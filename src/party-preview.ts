@@ -9,6 +9,8 @@ const person = (id: string): Player => preview.users.find(player => player.id ==
 const picks = (game: string, characters: Record<string, string>) => ({ game, players: Object.fromEntries(Object.entries(characters).map(([id, character]) => [id, { position: "", positions: [], character }])) });
 export const demoParties: Party[] = [
   ...preview.parties,
+  { id: "pending-lol-demo", owner: "alex", name: "Team Faker", game: "lol", mode: "Normal Draft", tags: ["For fun"], capacity: 5, is_open: false, members: [person("alex"), person("eric")], requested: true, joinRequests: [preview.user] },
+  { id: "mochi-full-party", owner: "mochi", name: "Mochi’s Full Squad", game: "valorant", mode: "Unrated", tags: ["For fun"], capacity: 5, is_open: true, members: [person("mochi"), person("kai"), person("yuna"), person("ren"), person("eli")], status: "Full · 5/5" },
   { id: "team-korea", owner: "preview", name: "Team Korea", game: "lol", mode: "Normal Draft", tags: ["Chill", "For fun"], capacity: 5, is_open: false, members: squad.slice(0, 3), joinRequests: [member("mario", "Mario"), member("jinwoo", "Jinwoo")], status: "Ready to play", active: true },
   { id: "team-parsons", owner: "harry", name: "Team Parsons", game: "valorant", mode: "Unrated", tags: ["For fun"], capacity: 5, is_open: false, members: [squad[1], squad[0], member("harry", "Harry")], status: "Last played 3d ago" },
   { id: "toad-lover", owner: "toad", name: "Rainbow Racers", game: "mario-kart", mode: "VS Race", tags: ["For fun"], capacity: 4, is_open: true, members: [person("toad"), person("coco")], memberDetails: picks("mario-kart", { "toad": "Toad", coco: "Yoshi" }), status: "Lobby · 2/4" },

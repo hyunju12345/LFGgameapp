@@ -23,6 +23,8 @@ export default function FriendProfile() {
   const previewParties = usePreviewParties();
   const party = friendPartyFor(demo ? previewParties : data.parties, id);
   const shared = party?.members.some(m => m.id === data.user.id);
+  const partyFull = !!party && party.members.length >= party.capacity;
+  const partyActionDisabled = !shared && (!!party?.requested || partyFull);
   const game = gameById(party?.game ?? player?.game);
   const isMay = demo && player?.name === "May";
 
@@ -56,8 +58,8 @@ export default function FriendProfile() {
                       <Text style={[design.badge, { alignSelf: "flex-start", color: colors.brand, backgroundColor: "#624b7a" }]}>{party.is_open ? "Open party" : "Private party"}</Text>
                     </View>
                   </View>
-                  <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/connect-discord", params: { id: party.id, ...(fromHome ? { fromHome: "1" } : {}) } })} style={{ backgroundColor: colors.brand, borderRadius: 15, alignItems: "center", paddingVertical: 6, marginTop: 10 }}>
-                    <Text style={[styles.link, { color: "white" }]}>{shared ? "View party" : "Join"}</Text>
+                  <Pressable accessibilityRole="button" accessibilityState={{ disabled: partyActionDisabled }} disabled={partyActionDisabled} onPress={() => router.push({ pathname: "/connect-discord", params: { id: party.id, ...(fromHome ? { fromHome: "1" } : {}) } })} style={{ backgroundColor: partyActionDisabled ? "#474747" : colors.brand, borderRadius: 15, alignItems: "center", paddingVertical: 6, marginTop: 10 }}>
+                    <Text style={[styles.link, { color: partyActionDisabled ? colors.muted : "white" }]}>{shared ? "View party" : party.requested ? "Pending party" : partyFull ? "Party full" : "Join"}</Text>
                   </Pressable>
                 </View>
               </View>

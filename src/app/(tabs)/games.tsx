@@ -1,3 +1,4 @@
+import { PendingRequests } from "../../pending-requests";
 import { JoinRequests } from "../../join-requests";
 import { SearchField } from "../../search-field";
 import React, { useState } from "react";
@@ -16,13 +17,14 @@ export default function Parties() {
   const { data, demo } = useStore();
   const previewParties = usePreviewParties();
   const [query, setQuery] = useState("");
-  const parties = (demo ? previewParties : data.parties).filter(party => party.is_open || party.owner === data.user.id || party.invited || party.members.some(member => member.id === data.user.id) || data.users.some(friend => friend.id === party.owner && friend.friendStatus === "accepted"));
+  const parties = (demo ? previewParties : data.parties).filter(party => party.requested || party.is_open || party.owner === data.user.id || party.invited || party.members.some(member => member.id === data.user.id) || data.users.some(friend => friend.id === party.owner && friend.friendStatus === "accepted"));
   const filtered = parties.filter(party => `${party.name} ${gameById(party.game).name}`.toLowerCase().includes(query.trim().toLowerCase()));
   return <SafeAreaView edges={["top"]} style={styles.page}>
     <PreviewStatusBar />
     <View style={s.header}><Text style={styles.title}>Parties</Text></View>
     <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
       <SearchField accessibilityLabel="Search parties" value={query} onChangeText={setQuery} />
+      <PendingRequests kind="party" />
       <JoinRequests />
       <View style={{ gap: 16 }}>{filtered.map(party => <ActivePartyCard key={party.id} party={{ ...party, active: demo ? party.active : party.id === data.currentPartyId }} demo={demo} compact />)}</View>
       {!filtered.length && <Empty title={query ? "No matching parties" : "No parties yet"} detail={query ? "Try a party or game name." : "Create your first party with Make Party below, or accept an invitation from Notifications."} />}

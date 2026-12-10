@@ -1,3 +1,5 @@
+import { PendingRequests } from "../../../pending-requests";
+import { sendPreviewFriend } from "../../../preview-friends";
 import { FriendRequests } from "../../../friend-requests";
 import { useRecommendations } from "../../../use-recommendations";
 import React, { useState } from "react";
@@ -26,7 +28,7 @@ export default function Friends() {
   }] : friends;
 
   async function add(id: string) {
-    if (demo) { router.push("/auth"); return; }
+    if (demo) { await sendPreviewFriend(id); return; }
     setPending(id);
     setError("");
     try {
@@ -43,6 +45,7 @@ export default function Friends() {
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[design.content, { paddingTop: 32 }]}>
       <FriendCodeSearch />
+      <PendingRequests kind="friend" />
       <FriendRequests />
       <ErrorText message={error} />
       {!rows.length && <Empty title="Find your people" detail="Send a friend request to a recommended teammate." />}
