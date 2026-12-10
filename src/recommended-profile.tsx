@@ -1,3 +1,5 @@
+import { Asset } from "expo-asset";
+import { SvgUri } from "react-native-svg";
 import React, { useCallback, useRef, useState } from "react";
 import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -58,7 +60,7 @@ export function RecommendedProfile({ player, onBack }: { player: Player; onBack?
         </View>
         {player.match !== undefined && <Pressable accessibilityRole="button" accessibilityLabel={`${match}% match. ${matchExpanded ? "Hide" : "Show"} match details`} accessibilityState={{ expanded: matchExpanded }} onPress={() => setMatchExpanded(value => !value)}>
         <LinearGradient colors={["#303030", "#715695"]} start={{ x: 0, y: 0 }} end={{ x: 1.1547, y: .31 }} style={s.compatibility}>
-          <View style={styles.spread}><Animated.Text style={[s.name, { color: progress.interpolate({ inputRange: [0, 50, 100], outputRange: ["#a9baff", "#d0a8ff", "#f1ceff"] }) }]}>{displayMatch}% Match</Animated.Text><Text accessible={false} style={{ color: "white", fontSize: 16 }}>{matchExpanded ? "⌃" : "⌄"}</Text></View>
+          <View style={styles.spread}><Animated.Text style={[s.name, { color: progress.interpolate({ inputRange: [0, 50, 100], outputRange: ["#a9baff", "#d0a8ff", "#f1ceff"] }) }]}>{displayMatch}% Match</Animated.Text><View aria-hidden style={{ width: 16, height: 16, alignItems: "center", justifyContent: "center", transform: [{ rotate: matchExpanded ? "-90deg" : "90deg" }] }}><SvgUri uri={Asset.fromModule(require("../assets/figma/join-requests/chevron.svg")).uri} width={16} height={16} /></View></View>
           <View style={s.track} accessibilityRole="progressbar" accessibilityLabel="Player match" accessibilityValue={{ min: 0, max: 100, now: match }}><Animated.View style={[s.progress, { overflow: "hidden", width: progress.interpolate({ inputRange: [0, 100], outputRange: ["0%", "100%"] }) }]}><LinearGradient colors={["#aaacff", colors.brand]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
             <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: .55, backgroundColor: progress.interpolate({ inputRange: [0, 50, 100], outputRange: ["#758eff", "#b078ff", "#e8a8ff"] }) }]} />
             <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, width: "32%", left: shine.interpolate({ inputRange: [0, 1], outputRange: ["-32%", "100%"] }), opacity: shine.interpolate({ inputRange: [0, .15, .8, 1], outputRange: [0, .9, .9, 0] }) }}>
