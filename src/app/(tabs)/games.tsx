@@ -18,6 +18,7 @@ export default function Parties() {
   const previewParties = usePreviewParties();
   const [query, setQuery] = useState("");
   const parties = (demo ? previewParties : data.parties).filter(party => party.requested || party.is_open || party.owner === data.user.id || party.invited || party.members.some(member => member.id === data.user.id) || data.users.some(friend => friend.id === party.owner && friend.friendStatus === "accepted"));
+  const hasRequests = (demo ? previewParties : data.parties).some(party => (party.requested && !party.members.some(member => member.id === data.user.id)) || (party.owner === data.user.id && !!party.joinRequests?.length));
   const filtered = parties.filter(party => `${party.name} ${gameById(party.game).name}`.toLowerCase().includes(query.trim().toLowerCase()));
   return <SafeAreaView edges={["top"]} style={styles.page}>
     <PreviewStatusBar />
@@ -28,8 +29,10 @@ export default function Parties() {
         <Text style={s.emptyTitle}>No Parties Available</Text>
         <Text style={s.emptyDescription}>Create your own party to get started.</Text>
       </View> : <>
-        <PendingRequests kind="party" />
-        <JoinRequests />
+        {hasRequests && <View style={{ gap: 12 }}>
+          <PendingRequests kind="party" />
+          <JoinRequests />
+        </View>}
         <View style={{ gap: 16 }}>{filtered.map(party => <ActivePartyCard key={party.id} party={{ ...party, active: demo ? party.active : party.id === data.currentPartyId }} demo={demo} compact />)}</View>
         {!filtered.length && <Empty title="No matching parties" detail="Try a party or game name." />}
       </>}
@@ -45,7 +48,7 @@ const s = StyleSheet.create({
   emptyTitle: { color: "white", fontFamily: "Pretendard-Bold", fontSize: 20, lineHeight: 24, textAlign: "center" },
   emptyDescription: { color: "white", fontFamily: "Pretendard-Regular", fontSize: 12, lineHeight: 16, textAlign: "center" },
   header: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: colors.card },
-  content: { paddingHorizontal: 20, paddingTop: 32, paddingBottom: 96, gap: 32 },
+  content: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 96, gap: 24 },
   make: { position: "absolute", bottom: 24, right: 20, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: colors.brand, borderRadius: 24, paddingHorizontal: 16, paddingVertical: 12 },
   makeText: { color: "black", fontFamily: "Pretendard-Medium", fontSize: 16, lineHeight: 19 },
 });
