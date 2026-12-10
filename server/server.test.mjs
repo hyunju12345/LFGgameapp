@@ -397,3 +397,19 @@ test("outgoing pending requests can be cancelled only by their sender", async ()
   assert.equal((await req(`/parties/${p.id}/requests`, bt, "DELETE")).status, 200);
   assert.equal((await req("/bootstrap", at)).data.parties.find(room => room.id === p.id).joinRequests.length, 0);
 });
+
+test("friend removal clears both lists, preserves party membership, and rejects pending relationships", async () => {
+  const login = async email => (await req("/auth/login", "", "POST", { email, password: "password-test-123" })).data.token;
+  const at = await login("remove-owner@test.com"), bt = await login("remove-member@test.com");
+  const a = (await req("/bootstrap", at)).data.user, b = (await req("/bootstrap", bt)).data.user;
+  assert.equal((await req("/friends/remove", at, "POST", { userId: a.id })).status, 400);
+  const p = (await req("/parties", at, "POST", { name: "Friend removal preserves party", game: "lol", mode: "ARAM", capacity: 2, tags: [], is_open: true })).data;
+  await req(`/parties/${p.id}/join`, bt, "POST");
+  assert.equal((await req("/friends/remove", at, "POST", { userId: b.id })).status, 200);
+  assert.equal((await req("/bootstrap", at)).data.users.find(u => u.id === b.id).friendStatus, null);
+  assert.equal((await req("/bootstrap", bt)).data.users.find(u => u.id === a.id).friendStatus, null);
+  assert.equal((await req("/bootstrap", at)).data.parties.find(room => room.id === p.id).members.length, 2);
+  assert.equal((await req("/friends/remove", bt, "POST", { userId: a.id })).status, 404);
+  await req("/friends", at, "POST", { userId: b.id });
+  assert.equal((await req("/friends/remove", at, "POST", { userId: b.id })).status, 404);
+});

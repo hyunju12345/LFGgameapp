@@ -23,9 +23,7 @@ export default function Friends() {
     May: "Playing League of Legend", Jessica: "VALORANT • Lobby",
     Lemon: "Last seen 3h ago", Lia: "Last seen 3h ago",
   };
-  const rows = demo ? [...friends.map(p => ({ ...p, online: p.name !== "Lemon" })), {
-    id: "lia", name: "Lia", online: false, game: "lol", style: "Chill", rank: "Casual",
-  }] : friends;
+  const rows = demo ? friends.map(p => ({ ...p, online: p.name !== "Lemon" && p.online })) : friends;
 
   async function add(id: string) {
     if (demo) { await sendPreviewFriend(id); return; }

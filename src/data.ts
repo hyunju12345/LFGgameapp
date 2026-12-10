@@ -121,6 +121,7 @@ export function updateCatalogueGame(item: CatalogueGame): Game {
   return registerGames([item])[0];
 }
 export const avatars = {
+  lia: require("../assets/figma/5e79b.png"),
   mochi: require("../assets/avatars/unique/mochi.png"),
   boo: require("../assets/avatars/unique/boo.png"),
   rooky: require("../assets/avatars/unique/rooky.png"),
@@ -130,7 +131,7 @@ export const avatars = {
   kai: require("../assets/avatars/web/fox.png"),
   sora: require("../assets/avatars/web/penguin.webp"),
   milo: require("../assets/avatars/web/bear.png"),
-  yuna: require("../assets/figma/dab7e.png"),
+  yuna: require("../assets/avatars/unique/yuna.png"),
   ren: require("../assets/figma/928a7.png"),
   eli: require("../assets/avatars/unique/eli.png"),
   ari: require("../assets/avatars/unique/ari.png"),
@@ -183,6 +184,7 @@ export const preview: Bootstrap = {
       ["mario-kart", "Mario", ""], ["mario-kart", "Jinwoo", ""], ["mario-kart", "Peach", ""], ["mario-kart", "Toad", ""], ["mario-kart", "Coco", ""], ["mario-kart", "Boo", ""], ["mario-kart", "Rooky", ""],
       ["super-smash-bros", "Rex", ""], ["super-smash-bros", "Luna", ""], ["super-smash-bros", "Zane", ""], ["super-smash-bros", "Nico", ""], ["super-smash-bros", "Ivy", ""], ["super-smash-bros", "Sage", ""], ["super-smash-bros", "Rio", ""],
     ].map(([game, name, role], index) => ({ ...player(name.toLowerCase(), name, game), friendStatus: ["Toad", "Luna", "Peach", "Rex"].includes(name) ? "accepted" : null, style: index % 3 === 0 ? "Competitive" : "Chill", rank: game === "valorant" ? "Gold" : "Casual", demoRoles: role ? [role] : [], playPreferences: [index % 3 === 0 ? "Competitive" : "For fun", index % 3 === 0 ? "22:00–24:00" : index % 3 === 1 ? "19:00–23:00" : "14:00–18:00", index % 2 ? "No mic" : "Voice chat"] })),
+    { ...player("lia", "Lia"), online: false },
     player("mochi", "Mochi", "valorant"),
     player("ian", "Ian"),
     player("may", "May"),

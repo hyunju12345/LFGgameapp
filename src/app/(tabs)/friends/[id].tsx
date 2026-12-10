@@ -1,22 +1,24 @@
+import { FriendOptions } from "../../../friend-options";
+import { resolvePreviewFriend } from "../../../preview-friends";
 import { friendPartyFor } from "../../../friend-party";
 import { usePreviewParties } from "../../../party-preview";
 import { useRecommendations } from "../../../use-recommendations";
-import React, { useState } from "react";
+import React from "react";
 import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { DiscordProfileLink } from "../../../discord-profile-link";
 import { RecommendedProfile } from "../../../recommended-profile";
 import { gameById } from "../../../data";
-import { DesignHeader, DesignIcon, PreviewStatusBar, GameRow, Portrait, design, friendPhotos, portraits } from "../../../figma-screens";
+import { DesignHeader, PreviewStatusBar, GameRow, Portrait, design, friendPhotos, portraits } from "../../../figma-screens";
 import { useStore } from "../../../store";
-import { Empty, ErrorText, Tags, colors, styles } from "../../../ui";
+import { Empty, Tags, colors, styles } from "../../../ui";
 
 export default function FriendProfile() {
   const { id, game: selectedGame, fromInvite, fromHome } = useLocalSearchParams<{ id: string; game?: string; fromInvite?: string; fromHome?: string }>();
-  const { data, demo } = useStore();
+  const { data, demo, request, refresh } = useStore();
   const suggestions = useRecommendations(selectedGame);
-  const [info, setInfo] = useState("");
+
   const player = data.users.find(p => p.id === id) ?? (demo && id === "lia"
     ? { id: "lia", name: "Lia", online: false, game: "lol", style: "Chill", rank: "Casual" }
     : undefined);
@@ -28,15 +30,15 @@ export default function FriendProfile() {
   const game = gameById(party?.game ?? player?.game);
   const isMay = demo && player?.name === "May";
 
-  if (player && player.friendStatus !== "accepted" && id !== "lia") return <RecommendedProfile player={suggestions.forPlayer(player) || { ...player, match: undefined, compatibility: undefined, reason: undefined }} onBack={fromHome ? () => router.replace("/") : fromInvite ? () => router.back() : undefined} />;
+  if (player && player.friendStatus !== "accepted") return <RecommendedProfile player={suggestions.forPlayer(player) || { ...player, match: undefined, compatibility: undefined, reason: undefined }} onBack={fromHome ? () => router.replace("/") : fromInvite ? () => router.back() : undefined} />;
   return (
     <SafeAreaView edges={["top", "bottom"]} style={styles.page}>
       <PreviewStatusBar />
-      <DesignHeader onBack={() => fromHome ? router.replace("/") : fromInvite ? router.back() : router.replace("/friends")} title={player?.name ?? "Friend"} action={player && (
-        <Pressable accessibilityRole="button" accessibilityLabel="Profile options" onPress={() => setInfo(info ? "" : "Player profile")} hitSlop={8}>
-          <DesignIcon name="more" />
-        </Pressable>
-      )} />
+      <DesignHeader onBack={() => fromHome ? router.replace("/") : fromInvite ? router.back() : router.replace("/friends")} title={player?.name ?? "Friend"} action={player?.friendStatus === "accepted" ? <FriendOptions name={player.name} onRemove={async () => {
+        if (demo) await resolvePreviewFriend(player.id, false);
+        else { await request("/friends/remove", "POST", { userId: player.id }); await refresh(); }
+        router.replace(fromHome ? "/" : "/friends");
+      }} /> : undefined} />
       <ScrollView contentContainerStyle={[design.content, { paddingTop: 21.5 }]}>
         {!player ? <Empty title="Player unavailable" detail="This player is no longer in your list." /> : (
           <>
@@ -45,7 +47,6 @@ export default function FriendProfile() {
               <Text style={design.identityName}>{player.name}</Text>
               <DiscordProfileLink compact name={player.name} link={player.discord_url} />
             </View>
-            <ErrorText message={info} />
             {party && (
               <View style={styles.section}>
                 <Text style={design.title}>Current party</Text>
