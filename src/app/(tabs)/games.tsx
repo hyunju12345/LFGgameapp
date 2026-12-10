@@ -22,12 +22,17 @@ export default function Parties() {
   return <SafeAreaView edges={["top"]} style={styles.page}>
     <PreviewStatusBar />
     <View style={s.header}><Text style={styles.title}>Parties</Text></View>
-    <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={[s.content, !parties.length && s.emptyContent]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
       <SearchField accessibilityLabel="Search parties" value={query} onChangeText={setQuery} />
-      <PendingRequests kind="party" />
-      <JoinRequests />
-      <View style={{ gap: 16 }}>{filtered.map(party => <ActivePartyCard key={party.id} party={{ ...party, active: demo ? party.active : party.id === data.currentPartyId }} demo={demo} compact />)}</View>
-      {!filtered.length && <Empty title={query ? "No matching parties" : "No parties yet"} detail={query ? "Try a party or game name." : "Create your first party with Make Party below, or accept an invitation from Notifications."} />}
+      {!parties.length ? <View style={s.empty}>
+        <Text style={s.emptyTitle}>No Parties Available</Text>
+        <Text style={s.emptyDescription}>Create your own party to get started.</Text>
+      </View> : <>
+        <PendingRequests kind="party" />
+        <JoinRequests />
+        <View style={{ gap: 16 }}>{filtered.map(party => <ActivePartyCard key={party.id} party={{ ...party, active: demo ? party.active : party.id === data.currentPartyId }} demo={demo} compact />)}</View>
+        {!filtered.length && <Empty title="No matching parties" detail="Try a party or game name." />}
+      </>}
     </ScrollView>
     <Pressable accessibilityRole="button" accessibilityLabel="Make Party" onPress={() => router.push("/create-party")} style={s.make}>
       <SvgUri uri={Asset.fromModule(require("../../../assets/figma/97dc5.svg")).uri} width={16} height={16} /><Text style={s.makeText}>Make Party</Text>
@@ -35,6 +40,10 @@ export default function Parties() {
   </SafeAreaView>;
 }
 const s = StyleSheet.create({
+  emptyContent: { flexGrow: 1 },
+  empty: { flex: 1, justifyContent: "center", alignItems: "center", gap: 12, paddingBottom: 32 },
+  emptyTitle: { color: "white", fontFamily: "Pretendard-Bold", fontSize: 20, lineHeight: 24, textAlign: "center" },
+  emptyDescription: { color: "white", fontFamily: "Pretendard-Regular", fontSize: 12, lineHeight: 16, textAlign: "center" },
   header: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: colors.card },
   content: { paddingHorizontal: 20, paddingTop: 32, paddingBottom: 96, gap: 32 },
   make: { position: "absolute", bottom: 24, right: 20, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: colors.brand, borderRadius: 24, paddingHorizontal: 16, paddingVertical: 12 },
