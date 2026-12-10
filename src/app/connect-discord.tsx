@@ -106,13 +106,12 @@ export default function ConnectDiscord() {
         <Text style={styles.label}>Discord channel</Text>
         {!party.discord_url && <Text style={styles.text}>{owner ? "Add a Discord link." : "Discord link not added yet."}</Text>}
         {joined ? party.discord_url ? <Button title="Connect to Discord" busy={busy} onPress={() => void connect()} /> : owner ? <Button title="Add Discord link" onPress={() => router.push({ pathname: "/party/[id]", params: { id: party.id, ...(fromHome ? { fromHome: "1" } : {}) } })} /> : <Button title="Waiting for Discord link" disabled onPress={() => {}} /> : <>
-          <Text style={styles.muted}>{full ? "This party is full. Choose another party." : reserved ? "The remaining spots are reserved for invited players." : privateParty ? "Private party · Approval required" : party.invited ? "You’re invited. Accept to join this party." : "There’s room for you. Join to meet your teammates."}</Text>
+          <Text style={styles.muted}>{full ? "This party is full." : reserved ? "The remaining spots are reserved for invited players." : privateParty ? "Private party · Approval required" : party.invited ? "You’re invited. Accept to join this party." : "There’s room for you. Join to meet your teammates."}</Text>
           <Button title={party.requested ? "Pending party" : full ? "Party full" : reserved ? "Spots reserved" : privateParty ? "Request to Join" : party.invited ? "Accept invitation" : "Join party"} disabled={full || reserved || !!party.requested} muted={!!party.requested || full || reserved} busy={busy} onPress={() => void (privateParty ? askToJoin() : join())} />
         </>}
       </View>
       {memberPlayer && <PartyMemberSheet key={`${memberPlayer.id}:${party.game}`} name={memberPlayer.name} game={party.game} detail={party.memberDetails?.game === party.game ? party.memberDetails.players[memberPlayer.id] : undefined} onClose={() => setMemberPlayer(null)} onProfile={() => { const selected = memberPlayer; setMemberPlayer(null); router.push(selected.id === data.user.id ? "/profile" : { pathname: "/friends/[id]", params: { id: selected.id, fromInvite: "1" } }); }} onRemove={owner && memberPlayer.id !== data.user.id ? removeMember : undefined} onSave={joined && (owner || memberPlayer.id === data.user.id) ? saveMemberDetail : undefined} />}
       <ErrorText message={error} />
-      {!joined && !canJoin && <Button secondary title="Find another party" onPress={() => router.replace(fromHome ? "/" : "/games")} />}
       {joined && <Pressable accessibilityRole="button" accessibilityLabel="Leave party" onPress={() => { setError(""); setConfirmLeave(true); }} style={s.leaveLink}><Text style={s.leaveLinkText}>Leave party</Text></Pressable>}
       <Modal visible={confirmLeave && !!joined} transparent animationType="fade" onRequestClose={() => { if (!busy) setConfirmLeave(false); }}>
         <View style={s.overlay}>

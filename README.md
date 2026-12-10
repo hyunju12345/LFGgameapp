@@ -162,5 +162,5 @@ GitHub Pages는 기기 내 예시 데이터를 사용하는 프로토타입입�
 
 - 친구 검색 아래 Pending: 기본 Nova 보낸 요청. 프로필/이름을 누르면 친구 프로필로 이동하며 Cancel로 취소합니다. 받은 Friends request와 구분됩니다.
 - 파티 검색 아래 Pending: 기본 Team Faker 참여 신청. 파티 이미지/이름을 누르면 해당 파티로 이동합니다. 신청 중 버튼은 회색 비활성 Pending party이며, 취소 후에는 다시 신청할 수 있습니다.
-- 온라인 친구 Mochi: VALORANT / Mochi’s Full Squad는 기본 5/5입니다. 홈 Join friend’s game의 Mochi 카드나 Parties 목록에서 파티 상세로 들어가면 Party full 회색 비활성 버튼과 Find another party가 표시됩니다. 친구 프로필도 정원 초과 상태를 표시합니다.
+- 온라인 친구 Mochi: VALORANT / Mochi’s Full Squad는 기본 5/5입니다. 홈 Join friend’s game의 Mochi 카드나 Parties 목록에서 파티 상세로 들어가면 Party full 회색 비활성 버튼이 표시됩니다. 친구 프로필도 정원 초과 상태를 표시합니다.
 - 서버의 보낸 친구 요청/파티 신청 취소를 구현했습니다. 받은 요청이나 이미 수락된 친구 관계는 보낸 요청 취소로 삭제되지 않도록 검증했습니다. 전체 자동 테스트 23개 통과.

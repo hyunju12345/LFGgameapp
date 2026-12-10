@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { ActivityIndicator, Image, Pressable, Text, View } from "react-native";
 import { router } from "expo-router";
 import { Asset } from "expo-asset";
-import { SvgUri } from "react-native-svg";
+import Svg, { Circle, Path, SvgUri } from "react-native-svg";
 import { useStore } from "./store";
 import { savePreviewParty, usePreviewParties } from "./party-preview";
 import { resolvePreviewFriend } from "./preview-friends";
@@ -34,7 +34,7 @@ export function PendingRequests({ kind }: { kind: "party" | "friend" }) {
   }
   return <View style={s.card}>
     <Pressable accessibilityRole="button" accessibilityLabel={`${kind === "party" ? "Party" : "Friend"} pending, ${rows.length} requests`} accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)} style={styles.spread}>
-      <View style={[styles.row, { gap: 8 }]}><Text accessible={false} style={{ color: colors.muted, fontSize: 24 }}>◷</Text><Text style={s.title}>Pending</Text><Text style={[s.title, { color: colors.muted }]}>{rows.length}</Text></View>
+      <View style={[styles.row, { gap: 8 }]}><Svg aria-hidden width={20} height={20} viewBox="0 0 24 24" fill="none"><Circle cx={12} cy={12} r={9} stroke={colors.muted} strokeWidth={1.8} /><Path d="M12 6v6l-4 3" stroke={colors.muted} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" /></Svg><Text style={s.title}>Pending</Text><Text style={[s.title, { color: colors.muted }]}>{rows.length}</Text></View>
       <SvgUri uri={Asset.fromModule(require("../assets/figma/join-requests/chevron.svg")).uri} width={24} height={24} style={{ transform: [{ rotate: expanded ? "-90deg" : "90deg" }] }} />
     </Pressable>
     {expanded && rows.map(row => <View key={row.id} style={[s.row, { flexWrap: "nowrap" }]}>
