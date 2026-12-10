@@ -165,6 +165,6 @@ GitHub Pages는 기기 내 예시 데이터를 사용하는 프로토타입입�
 - 온라인 친구 Mochi: VALORANT / Mochi’s Full Squad는 기본 5/5입니다. 홈 Join friend’s game의 Mochi 카드나 Parties 목록에서 파티 상세로 들어가면 Party full 회색 비활성 버튼이 표시됩니다. 친구 프로필도 정원 초과 상태를 표시합니다.
 - 서버의 보낸 친구 요청/파티 신청 취소를 구현했습니다. 받은 요청이나 이미 수락된 친구 관계는 보낸 요청 취소로 삭제되지 않도록 검증했습니다. 전체 자동 테스트 23개 통과.
 
-## パーティが0件の画面 / Empty state
+## 파티 0개일 때의 빈 상태
 
-パーティ一覧が実際に0件の時だけ、中央に No Parties Available / Create your own party to get started. を表示します。検索と既存の Make Party は維持します。検索の該当なしとは分けています。通常のデモデータは変更せず、空の状態を強制するスイッチや例示カードは追加していません。
+파티 목록이 실제로 0개일 때만 중앙에 No Parties Available / Create your own party to get started.를 표시합니다. 검색과 기존 Make Party 버튼은 유지하고, 검색 결과가 없는 상태와 구분합니다. 현재 데모 데이터는 변경하지 않으며, 빈 상태를 강제하는 스위치나 예시 카드는 추가하지 않았습니다.
